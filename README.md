@@ -1,0 +1,125 @@
+# sfc-lean：存量-流量一致宏观模型的 Lean 4 形式化
+
+> 用 Lean 4 把 SFC（Stock-Flow Consistent）宏观模型的**核算内核**写成机器可检查的定理：
+> 账不平，编译不过。
+
+## 一、为什么做这件事
+
+SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每一笔交易必有对手方，每个部门的赤字必对应其净金融资产变动，存量与流量必须严格勾稽。但教科书写法和论文推导里，这些恒等式通常靠手工核对，模型规模一大就容易出现"账对不上但仿真掩盖"的问题。
+
+本项目把这件事交给编译器：
+
+- **核算层**（交易矩阵、资产负债表、预算约束、融资恒等式）→ 全部形式化为定理；
+- **行为层**（消费、资产组合）→ 作为参数化接口，可替换；
+- **动态层**（稳态、收敛、政策冲击）→ 在核算约束下证明。
+
+所有结论由 Lean 4 内核逐步检查，无 `sorry`、无额外公理。
+
+## 二、内容地图
+
+| 模块 | 内容 | 代表结论 |
+|:--|:--|:--|
+| `Sfc/Basic.lean` | 交易矩阵 `TMatrix`（行和为零）、资产负债表 `BSheet`（列和为零）、净值、存量演化账 `Ledger`、部门预算 `Budget` | `total_net_worth_zero`、`closing_balanced`、`total_net_lending_zero` |
+| `Sfc/Models/SIM.lean` | Godley–Lavoie SIM：三部门四流量交易矩阵；消费函数 C = α1·(Y₋₁−T) + α2·H₋₁，Y = C + G，H' = H + Y−T−C | `steady_iff`、`simGap_pow`、`simGap_tendsto_zero` |
+| `Sfc/Models/PC.lean` | PC 模型（货币 + 债券）：任意消费下的核算层、消费闭式解、预算与融资恒等式、债务动态 | `pcSteady_iff`、`pcStep_financing`、`pcBGap_tendsto_zero` |
+| `Sfc/Models/Shock.lean` | 一次性政府支出冲击（SIM 与 PC 两版） | `simShock_impact_y`、`simShock_gap_decay`、`pcShock_impact_y` |
+| `Sfc/Models/Rule.lean` | 含财政规则的 PC：税收 T = t₀ + τ·(r·B) | `ruleStep_b`、`ruleGap_tendsto_zero`、`ruleGap_one_step_zero` |
+| `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
+
+## 三、核心结果（附经济含义）
+
+### 1. 会计守恒（Basic）
+
+- 每个 flow 的行和为零：`∑ s, T[f,s] = 0`；
+- 每种工具的列和为零：`∑ s, B[s,i] = 0`；
+- 封闭经济各部门净值之和为零；
+- 期初与流量平衡 ⇒ 期末平衡（守恒在存量演化中保持）；
+- 各工具列平衡 ⇒ 全经济净贷出之和为零。
+
+### 2. SIM 的稳态与收敛
+
+稳态充要条件（`steady_iff`）：
+
+```
+IsSteady p s  ↔  (1−α1)(Y − T) = α2·H  ∧  T = G
+```
+
+预算不平衡（G ≠ T）时货币存量每期净增，永不停留。预算平衡且 |α1| < 1 时，偏离按几何速度衰减：
+
+```
+D(n) = α1ⁿ · D(0)   →   Tendsto D atTop (𝓝 0)
+```
+
+### 3. PC（货币 + 债券）
+
+- 融资恒等式：`ΔH + ΔB = G + r·B − T`；
+- 稳态条件（`pcSteady_iff`）：`T = G + r·B` 且 `(1−α1)(Y−G) = α2·H`；
+- 债务动态：`b' = (1 + λr)·b + λ(G−T)`；
+- 稳定性：债务缺口按 `(1 + λr)` 等比演化，**通常 λ>0、r>0 时不稳定**（复利债务爆炸）。
+
+### 4. 财政规则（Rule）
+
+税收随利息调整：`T = t₀ + τ·(r·B)`，于是
+
+```
+b' = (1 + λ·r·(1−τ))·b + λ(G − t₀)
+```
+
+- 稳定条件：`|1 + λr(1−τ)| < 1`（λ,r>0 时要求 τ>1，对利息"超额征税"）；
+- 完全稳定规则：`τ = 1 + 1/(λr)` 时，一期之后债务缺口归零（`ruleGap_one_step_zero`）。
+
+### 5. 政策冲击
+
+- SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
+- PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
+
+### 6. 语义测试（非空转验证）
+
+`Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
+
+- SIM：G=T=20、α1=½、α2=0.1、Y=40、H=100 → 稳态成立、一步不动；非稳态 Y=30 一步回到 35；D(0)=−5、D(1)=−5/2；
+- PC：T=22=G+r·B、Y=40、H=100、B=20 → 稳态一步不动；赤字情形货币与债券同步上升；
+- 规则：τ=21（λ=0.5、r=0.1）时债务缺口一步归零。
+
+## 四、设计原则
+
+1. **核算与行为分离**：`pcStepWith` 接收任意消费值，先证明纯核算恒等式；行为方程（`pcConsumption` 的闭式解）作为独立层注入，并被证明自洽（`pcStep_consumption_eq`）。
+2. **有理数 ℚ、离散时间**：会计是精确的，避免浮点误差；SFC 本质是差分方程。
+3. **最小依赖**：只导入所需 Mathlib 模块，在 4 GB 内存机器上也能编译。
+
+## 五、构建
+
+```powershell
+# 环境：Lean 4 v4.37.0-rc2 + elan
+$env:Path = "C:\lean-tools\mingit\cmd;C:\lean-tools\elan-home\bin;" + $env:Path
+$env:ELAN_HOME = "C:\lean-tools\elan-home"
+lake build
+```
+
+Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安装步骤见项目提交历史或问作者。
+
+> 4 GB 内存环境下请勿 `import Mathlib`（会 OOM）；本项目全部按需导入具体模块。
+
+## 六、局限与后续
+
+**当前局限**
+
+- 无预期、不确定性与金融摩擦；
+- 无商业银行与内生货币（PC 只有政府债券）；
+- 无开放经济（经常账户、汇率）；
+- 稳定性只针对债券缺口（货币存量由缺口累积，未单独列收敛定理）；
+- 退化参数（α1 = 1、λ ∈ {0,1}）未覆盖。
+
+**路线图**
+
+1. 开放经济模型（REG / OPEN）；
+2. 商业银行与内生货币（DIS / BMW）；
+3. 更完整的语义测试（路径级、冲击级数值实例）；
+4. 与 Econlib 等 Lean 经济学库的接口对接；
+5. 技术报告发布（arXiv）。
+
+## 七、参考
+
+- Wynne Godley & Marc Lavoie, *Monetary Economics: An Integrated Approach to Credit, Money, Income, Production and Wealth*, Palgrave Macmillan, 2007; 2nd ed. 2012.
+- Lean 4 / Mathlib：https://leanprover-community.github.io/
+- Daniel Lyng, *Econlib: A Formal Library for Economic and Political Theory*, 2026（Lean 4 经济理论形式化参考）.
