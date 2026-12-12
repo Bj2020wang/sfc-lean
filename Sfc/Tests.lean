@@ -1,0 +1,90 @@
+import Sfc.Basic
+import Sfc.Models.SIM
+import Sfc.Models.PC
+import Sfc.Models.Shock
+import Sfc.Models.Rule
+
+/-!
+# 语义测试：用具体数值检验定理不是空转
+
+每个核心定理都配一个可计算实例，由 norm_num 在编译期验证。
+-/
+
+namespace Sfc
+
+/-! ## SIM 模型测试 -/
+
+/-- 稳态参数：G = T = 20，α1 = 1/2，α2 = 1/10。 -/
+def simP : SIMParams := { g := 20, t := 20, α1 := 1/2, α2 := 1/10 }
+
+/-- 稳态状态：Y = 40，H = 100。 -/
+def simS : SIMSnap := { yPrev := 40, hPrev := 100 }
+
+/-- 稳态条件成立：由 steady_iff 验证 IsSteady。 -/
+example : IsSteady simP simS := by
+  rw [steady_iff]
+  norm_num [simP, simS]
+
+/-- 一步之后状态确实不变（Y 仍 40，H 仍 100）。 -/
+example : (simStep simP simS).y = 40 ∧ (simStep simP simS).h = 100 := by
+  norm_num [simStep, simP, simS]
+
+/-- 非稳态初值：上期 Y = 30，一节之后回升到 35。 -/
+def simS2 : SIMSnap := { yPrev := 30, hPrev := 100 }
+
+example : (simStep simP simS2).y = 35 := by
+  norm_num [simStep, simP, simS2]
+
+/-- 偏离指标：D(0) = −5。 -/
+example : simGap simP simS2 0 = -5 := by
+  norm_num [simGap, simPath, simP, simS2]
+
+/-- D(1) = −5/2：α1 = 1/2，偏离减半。 -/
+example : simGap simP simS2 1 = -(5 / 2) := by
+  norm_num [simGap, simPath, SIMStep.next, simStep, simP, simS2]
+
+/-! ## PC 模型测试 -/
+
+/-- 含息平衡的参数：T = 22 = G + r·B = 20 + 0.1×20。 -/
+def pcP : PCParams :=
+  { g := 20, t := 22, r := 1 / 10, α1 := 1 / 2, α2 := 1 / 10, lam := 1 / 2 }
+
+/-- PC 稳态状态：Y = 40，H = 100，B = 20。 -/
+def pcS : PCSnap := { yPrev := 40, hPrev := 100, bPrev := 20 }
+
+/-- 稳态条件由 pcSteady_iff 验证。 -/
+example : IsSteadyPC pcP pcS := by
+  rw [pcSteady_iff pcP pcS (by norm_num [pcP]) (by norm_num [pcP]) (by norm_num [pcP])]
+  norm_num [pcP, pcS]
+
+/-- 一步之后 y、h、b 都不变。 -/
+example : (pcStep pcP pcS).y = 40 ∧ (pcStep pcP pcS).h = 100
+    ∧ (pcStep pcP pcS).b = 20 := by
+  norm_num [pcStep, pcConsumption, pcStepWith, pcP, pcS]
+
+/-- 赤字情形：T = 20 < G + r·B = 22，货币与债券同时增加。 -/
+def pcP2 : PCParams :=
+  { g := 20, t := 20, r := 1 / 10, α1 := 1 / 2, α2 := 1 / 10, lam := 1 / 2 }
+
+example : (pcStep pcP2 pcS).h > 100 ∧ (pcStep pcP2 pcS).b > 20 := by
+  norm_num [pcStep, pcConsumption, pcStepWith, pcP2, pcS]
+
+/-! ## 政策冲击测试：Δ = 10 的一次性政府支出 -/
+
+example : (simStep (simShock simP 10) simS).y = 50 := by
+  rw [simShock_impact_y simP simS 10 (by rw [steady_iff]; norm_num [simP, simS])]
+  norm_num [simP, simS]
+
+example : simGap simP (SIMStep.next (simStep (simShock simP 10) simS)) 0 = 4 := by
+  rw [simShock_gap simP simS 10 (by rw [steady_iff]; norm_num [simP, simS])]
+  norm_num [simP]
+
+/-! ## 财政规则测试：τ = 1 + 1/(λr) = 21 时一步归零 -/
+
+def ruleP : PCParamsR :=
+  { g := 20, t0 := 20, r := 1 / 10, α1 := 1 / 2, α2 := 1 / 10, lam := 1 / 2, tau := 21 }
+
+example : ruleGap ruleP (rulePath ruleP pcS 1) = 0 := by
+  rw [ruleGap_one_step_zero ruleP pcS (by norm_num [ruleP]) (by norm_num [ruleP])]
+
+end Sfc
