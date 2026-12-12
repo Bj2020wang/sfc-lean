@@ -4,6 +4,7 @@ import Sfc.Models.PC
 import Sfc.Models.Shock
 import Sfc.Models.Rule
 import Sfc.Models.OPEN
+import Sfc.Models.NFA
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -99,5 +100,15 @@ example :
       + openNL 30 10 20 10 5 3 2 = 2 := by
   rw [open_three_balances]
   norm_num
+
+/-! ## 净外国资产测试：e=2，X=10，Y=−5，CA_h=4，CA_f=−2 -/
+
+example :
+    (nfaStep 2 4 (-2) { home := 10, foreign := -5 }).home
+      + 2 * (nfaStep 2 4 (-2) { home := 10, foreign := -5 }).foreign = 0 := by
+  norm_num [nfaStep]
+
+example : ((5 : ℚ) - 3) + 2 * (-((5 : ℚ) - 3) / 2) = 0 :=
+  exchange_adjusted_mirror (2 : ℚ) 5 3 (by norm_num)
 
 end Sfc
