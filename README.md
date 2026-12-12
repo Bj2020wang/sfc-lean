@@ -25,6 +25,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/Shock.lean` | 一次性政府支出冲击（SIM 与 PC 两版） | `simShock_impact_y`、`simShock_gap_decay`、`pcShock_impact_y` |
 | `Sfc/Models/Rule.lean` | 含财政规则的 PC：税收 T = t₀ + τ·(r·B) | `ruleStep_b`、`ruleGap_tendsto_zero`、`ruleGap_one_step_zero` |
 | `Sfc/Models/OPEN.lean` | 开放经济四部门（家庭、企业、政府、国外）：出口 X、进口 M | `open_three_balances`、`open_world_balanced` |
+| `Sfc/Models/NFA.lean` | 净外国资产累积与两国镜像（汇率 e） | `nfaPath_mirror`、`exchange_adjusted_mirror` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -79,12 +80,26 @@ CA = X − M = 私人部门净贷出（家庭 + 企业）+ 政府净贷出
 
 即著名的"三缺口"关系；`open_world_balanced` 证明四部门净贷出之和为零。
 
-### 6. 政策冲击
+### 6. 净外国资产（NFA）
+
+```
+NFA(t+1) = NFA(t) + CA(t)
+```
+
+以 e 为汇率的两国镜像（本币计价 + e × 外币计价）：
+
+```
+X + e·Y = 0  且  CA_h + e·CA_f = 0  ⇒  任意期 X + e·Y = 0
+```
+
+即世界净外部头寸恒为零（`nfaPath_mirror`）；含汇率折算的镜像 CA_f = −(X−M)/e 亦已证明（`exchange_adjusted_mirror`）。
+
+### 7. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 7. 语义测试（非空转验证）
+### 8. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
@@ -123,7 +138,7 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 **路线图**
 
-1. 开放经济的动态版本：汇率、净外国资产累积、两国产出联动；
+1. 浮动汇率与利率平价：汇率内生决定、两国产出联动；
 2. 商业银行与内生货币（DIS / BMW）；
 3. 更完整的语义测试（路径级、冲击级数值实例）；
 4. 与 Econlib 等 Lean 经济学库的接口对接；
