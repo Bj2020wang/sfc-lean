@@ -3,6 +3,7 @@ import Sfc.Models.SIM
 import Sfc.Models.PC
 import Sfc.Models.Shock
 import Sfc.Models.Rule
+import Sfc.Models.OPEN
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -86,5 +87,17 @@ def ruleP : PCParamsR :=
 
 example : ruleGap ruleP (rulePath ruleP pcS 1) = 0 := by
   rw [ruleGap_one_step_zero ruleP pcS (by norm_num [ruleP]) (by norm_num [ruleP])]
+
+/-! ## 开放经济测试：w=30、t=10、c=20、g=10、x=5、m=3，CA = 2 -/
+
+example : openNL 30 10 20 10 5 3 0 = 0 := by
+  rw [openNL_H]
+  norm_num
+
+example :
+    (openNL 30 10 20 10 5 3 0 + openNL 30 10 20 10 5 3 1)
+      + openNL 30 10 20 10 5 3 2 = 2 := by
+  rw [open_three_balances]
+  norm_num
 
 end Sfc
