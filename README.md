@@ -24,6 +24,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/PC.lean` | PC 模型（货币 + 债券）：任意消费下的核算层、消费闭式解、预算与融资恒等式、债务动态 | `pcSteady_iff`、`pcStep_financing`、`pcBGap_tendsto_zero` |
 | `Sfc/Models/Shock.lean` | 一次性政府支出冲击（SIM 与 PC 两版） | `simShock_impact_y`、`simShock_gap_decay`、`pcShock_impact_y` |
 | `Sfc/Models/Rule.lean` | 含财政规则的 PC：税收 T = t₀ + τ·(r·B) | `ruleStep_b`、`ruleGap_tendsto_zero`、`ruleGap_one_step_zero` |
+| `Sfc/Models/OPEN.lean` | 开放经济四部门（家庭、企业、政府、国外）：出口 X、进口 M | `open_three_balances`、`open_world_balanced` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -68,12 +69,22 @@ b' = (1 + λ·r·(1−τ))·b + λ(G − t₀)
 - 稳定条件：`|1 + λr(1−τ)| < 1`（λ,r>0 时要求 τ>1，对利息"超额征税"）；
 - 完全稳定规则：`τ = 1 + 1/(λr)` 时，一期之后债务缺口归零（`ruleGap_one_step_zero`）。
 
-### 5. 政策冲击
+### 5. 开放经济（OPEN）
+
+四部门：家庭、企业、政府、国外；流量加入出口 X 与进口 M，每个流量行和为零（世界范围会计闭合）。由 `open_three_balances`：
+
+```
+CA = X − M = 私人部门净贷出（家庭 + 企业）+ 政府净贷出
+```
+
+即著名的"三缺口"关系；`open_world_balanced` 证明四部门净贷出之和为零。
+
+### 6. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 6. 语义测试（非空转验证）
+### 7. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
@@ -112,7 +123,7 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 **路线图**
 
-1. 开放经济模型（REG / OPEN）；
+1. 开放经济的动态版本：汇率、净外国资产累积、两国产出联动；
 2. 商业银行与内生货币（DIS / BMW）；
 3. 更完整的语义测试（路径级、冲击级数值实例）；
 4. 与 Econlib 等 Lean 经济学库的接口对接；
