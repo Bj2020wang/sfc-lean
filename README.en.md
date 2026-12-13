@@ -1,5 +1,7 @@
 # sfc-lean
 
+![Lean CI](https://github.com/Bj2020wang/sfc-lean/actions/workflows/lean.yml/badge.svg)
+
 > A Lean 4 formalization of stock-flow consistent (SFC) macroeconomic models.
 > If the books do not balance, it does not compile.
 
