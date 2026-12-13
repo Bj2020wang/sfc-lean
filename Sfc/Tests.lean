@@ -489,4 +489,104 @@ example : cbLend 12 5 = 7 := by
 example : 5 + cbLend 12 5 = 12 := by
   rw [last_resort_fills_gap] <;> norm_num
 
+/-! ## 冲击级测试：一次性支出增加 Δ=2 的脉冲响应 -/
+
+/-- 冲击期：缺口从 −0.5 变为 −0.425（增加 r·Δ = 0.1）。 -/
+example :
+    macroBBillGap macroBP2 (macroBStep (macroBShockParams macroBP2 2) unstableS)
+      = -17 / 40 := by
+  norm_num [macroBBillGap, macroBStep, macroBFlows, macroBGovDeficit,
+    macroBShockParams, macroBP2, unstableS]
+
+/-- 冲击后第二期：缺口 −0.44625（按基线参数继续乘 1.05）。 -/
+example : macroBBillGap macroBP2 (macroBShockPath macroBP2 2 unstableS 2) = -357 / 800 := by
+  norm_num [macroBShockPath, macroBShockParams, macroBStep, macroBFlows,
+    macroBGovDeficit, macroBBillGap, macroBP2, unstableS]
+
+/-- 脉冲响应：第 1 期相对基线 +0.1，第 2 期 +0.105。 -/
+example :
+    macroBBillGap macroBP2 (macroBShockPath macroBP2 2 unstableS 1)
+      - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 1) = 1 / 10 := by
+  rw [shock_effect]
+  norm_num [macroBP2]
+
+example :
+    macroBBillGap macroBP2 (macroBShockPath macroBP2 2 unstableS 2)
+      - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) = 21 / 200 := by
+  rw [shock_effect]
+  norm_num [macroBP2]
+
+/-- 冲击效应逐期放大：0.105 > 0.1。 -/
+example :
+    macroBBillGap macroBP2 (macroBShockPath macroBP2 2 unstableS 2)
+        - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2)
+      > macroBBillGap macroBP2 (macroBShockPath macroBP2 2 unstableS 1)
+        - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 1) := by
+  rw [shock_effect, shock_effect]
+  norm_num [macroBP2]
+
+/-! ## 冲击级测试：一次性增税 Δ=2 的脉冲响应 -/
+
+/-- 增税期：缺口从 −0.5 变为 −0.625（下降 r·Δ = 0.1）。 -/
+example :
+    macroBBillGap macroBP2 (macroBStep (macroBTaxShockParams macroBP2 2) unstableS)
+      = -5 / 8 := by
+  norm_num [macroBBillGap, macroBStep, macroBFlows, macroBGovDeficit,
+    macroBTaxShockParams, macroBP2, unstableS]
+
+/-- 增税后第二期：缺口 −0.65625（按基线参数继续乘 1.05）。 -/
+example : macroBBillGap macroBP2 (macroBTaxShockPath macroBP2 2 unstableS 2) = -21 / 32 := by
+  norm_num [macroBTaxShockPath, macroBTaxShockParams, macroBStep, macroBFlows,
+    macroBGovDeficit, macroBBillGap, macroBP2, unstableS]
+
+/-- 增税脉冲响应：第 1 期 −0.1，第 2 期 −0.105。 -/
+example :
+    macroBBillGap macroBP2 (macroBTaxShockPath macroBP2 2 unstableS 1)
+      - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 1) = -1 / 10 := by
+  rw [taxShock_effect]
+  norm_num [macroBP2]
+
+example :
+    macroBBillGap macroBP2 (macroBTaxShockPath macroBP2 2 unstableS 2)
+      - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) = -21 / 200 := by
+  rw [taxShock_effect]
+  norm_num [macroBP2]
+
+/-- 增税使缺口严格低于基线。 -/
+example :
+    macroBBillGap macroBP2 (macroBTaxShockPath macroBP2 2 unstableS 1)
+      - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 1) < 0 := by
+  apply taxShock_effect_negative <;> norm_num [macroBP2]
+
+/-! ## 冲击级测试：永久支出增加 Δ=2 的累积效应 -/
+
+/-- 永久冲击第 2 期：相对基线 +0.205。 -/
+example :
+    macroBBillGap macroBP2 (macroBPath (macroBShockParams macroBP2 2) unstableS 2)
+      - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) = 41 / 200 := by
+  rw [permanentShock_effect]
+  norm_num [macroBP2]
+
+/-- 永久冲击第 2 期缺口：−0.34625（基线 −0.55125 + 0.205）。 -/
+example :
+    macroBBillGap macroBP2 (macroBPath (macroBShockParams macroBP2 2) unstableS 2)
+      = -277 / 800 := by
+  rw [macroB_permanent_gap]
+  norm_num [macroBP2, unstableS, macroBBillGap]
+
+/-- 永久冲击的累积效应为正且随期数放大。 -/
+example :
+    0 < macroBBillGap macroBP2 (macroBPath (macroBShockParams macroBP2 2) unstableS 2)
+      - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) := by
+  apply permanentShock_effect_positive <;> norm_num [macroBP2]
+
+/-- 同期比较：永久冲击（+0.205）大于一次性冲击（+0.105）。 -/
+example :
+    macroBBillGap macroBP2 (macroBPath (macroBShockParams macroBP2 2) unstableS 2)
+        - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2)
+      > macroBBillGap macroBP2 (macroBShockPath macroBP2 2 unstableS 2)
+        - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) := by
+  rw [permanentShock_effect, shock_effect]
+  norm_num [macroBP2]
+
 end Sfc
