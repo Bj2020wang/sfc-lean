@@ -5,10 +5,10 @@
 | 项目 | 内容 |
 |:---|:---|
 | 报告版本 | v0.1（2026-12-13） |
-| 代码版本 | `50be20b`（main） |
+| 代码版本 | v0.1.0（main） |
 | 工具链 | Lean 4 `v4.37.0-rc2` + Mathlib（本地路径依赖） |
 | 代码规模 | 20 个 Lean 文件、2,561 行；147 条定理/引理、123 个定义/结构、97 个编译期数值实例 |
-| 验证状态 | `lake build` 通过；无 `sorry` / `admit` / `axiom` |
+| 验证状态 | 本地 `lake build` 与 GitHub Actions 均通过；无 `sorry` / `admit` / `axiom` |
 | 项目许可 | Apache-2.0（见 `LICENSE`；Econlib 子集归属见 `NOTICE`） |
 | 上游对接 | Econlib v0.1.4-rc3 的 `AggregateFunctional`、`MarketClearing`（Apache-2.0，上游 `d7bd947`） |
 
@@ -383,7 +383,7 @@ lake build
 4. 退化参数虽已审计，但未覆盖所有边界组合。
 5. Econlib 对接目前只覆盖聚合与市场出清两个模块，且受 Lean v4.29 与 v4.37 的版本差限制；尚未使用其偏好、博弈与一般均衡存在性结果。
 6. 尚未用现实数据校准；数值例主要用于语义验证，不是预测。
-7. CI 已改为固定提交的 Mathlib git 依赖（`scripts/ci_prepare.py`），本地开发仍使用本机路径；首次远端流水线通过后即可作为可移植构建基线。
+7. CI 已在 Ubuntu 上跑通：固定提交的 Mathlib git 依赖（`scripts/ci_prepare.py`）+ Mathlib 缓存 + `lake build`；本地开发仍使用本机路径。
 
 **后续路线**
 
