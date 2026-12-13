@@ -16,8 +16,12 @@ import Sfc.Models.MACROB
 import Sfc.Models.EDGE
 import Sfc.Models.SENS
 import Sfc.Models.INTERBANK
+import Sfc.Bridge.Econlib
 import Sfc.Tests
 
 #check @Sfc.corridor_bounds
 #check @Sfc.transfer_total
 #check @Sfc.last_resort_fills_gap
+#check @Sfc.Bridge.bsheet_instrument_clears
+#check @Sfc.Bridge.tmatrix_flow_clears
+#check @Sfc.Bridge.sectorAverage_netWorth_zero
