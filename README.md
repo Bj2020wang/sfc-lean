@@ -220,6 +220,16 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 - `macroB_saving_identity` / `macroBPath_sectoral`：每期部门平衡成立；
 - 数值测试：C=24.5、S=4.5，第 1 期存款 103、贷款降至 79.5（企业净偿还）。
 
+**长路径动态（格局验证）**：国债缺口 Gap = r·B + (G−T) 按 (1+r) 演化：
+
+- `macroB_billGap_step`：Gap' = (1+r)·Gap；
+- `macroB_gap_pow`：闭式解 Gap(n) = (1+r)ⁿ·Gap(0)；
+- `macroB_gap_stays_zero`：缺口为零时沿路径永远为零（长路径稳态保持）；
+- `macroB_gap_grows` / `macroB_gap_more_negative`：r>0 时正、负缺口都逐期放大——财政失衡具有自我强化性；
+- `steady_bills_decrease_with_rate`：稳态债务 (T−G)/r 随利率上升而下降。
+
+数值测试：Bh=30（缺口 −0.5）→ −0.525 → −0.55125…，每期精确乘 1.05；Python 独立实现（`scripts/simulate_macrob.py`）跑 10 期，缺口序列与 Lean 闭式解逐项一致，银行恒等式每步成立。
+
 **边界审计（EDGE）**：
 
 - λ=0 / λ=1：对应资产存量冻结（`pc_bills_const_of_lambda_zero`、`pc_deposits_const_of_lambda_one`）；
@@ -278,7 +288,7 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 1. 银行间市场与利率走廊：拆借利率、流动性冲击与最后贷款人；
 2. 参数扫描与敏感性分析：在集成模型上做政策情景比较；
-3. 长路径收敛与冲击级数值测试（当前为短周期逐点验证）；
+3. 冲击级数值测试（外生冲击下的路径与稳态偏离）；
 4. 与 Econlib 等 Lean 经济学库的接口对接；
 5. 技术报告发布（arXiv）。
 
