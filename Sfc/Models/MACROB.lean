@@ -128,4 +128,55 @@ theorem macroBPath_sectoral (p : MacroBParams) (s0 : MacroState) (n : ℕ) :
         - (macroBFlows p (macroBPath p s0 n)).dEquity :=
   macroB_sectoral_balance p (macroBPath p s0 n)
 
+/-! ## 长路径动态：国债缺口与稳态 -/
+
+/-- 国债缺口：r·(B_h + B_b + B_cb) + (G − T)。稳态时为零。 -/
+def macroBBillGap (p : MacroBParams) (s : MacroState) : ℚ :=
+  p.rB * (s.billsH + s.billsB + s.billsCB) + (p.g - p.t)
+
+/-- 缺口按 (1 + r) 演化：这是财政—债务动态的核心方程。 -/
+theorem macroB_billGap_step (p : MacroBParams) (s : MacroState) :
+    macroBBillGap p (macroBStep p s) = (1 + p.rB) * macroBBillGap p s := by
+  simp only [macroBBillGap, macroBStep, macroBFlows, macroBGovDeficit]
+  ring
+
+/-- 缺口的闭式路径解：Gap(n) = (1+r)ⁿ · Gap(0)。 -/
+theorem macroB_gap_pow (p : MacroBParams) (s0 : MacroState) (n : ℕ) :
+    macroBBillGap p (macroBPath p s0 n) = (1 + p.rB) ^ n * macroBBillGap p s0 := by
+  induction n with
+  | zero => simp [macroBPath]
+  | succ n ih =>
+      rw [macroBPath, macroB_billGap_step, ih, pow_succ]
+      ring
+
+/-- 稳态沿路径保持：缺口为零时永远为零（长路径验证）。 -/
+theorem macroB_gap_stays_zero (p : MacroBParams) (s0 : MacroState)
+    (h0 : macroBBillGap p s0 = 0) (n : ℕ) :
+    macroBBillGap p (macroBPath p s0 n) = 0 := by
+  rw [macroB_gap_pow]
+  rw [h0]
+  ring
+
+/-- 正缺口在 r > 0 时每期放大：财政失衡具有自我强化性。 -/
+theorem macroB_gap_grows (p : MacroBParams) (s : MacroState)
+    (hr : 0 < p.rB) (hg : 0 < macroBBillGap p s) :
+    macroBBillGap p (macroBStep p s) > macroBBillGap p s := by
+  rw [macroB_billGap_step]
+  nlinarith [hr, hg]
+
+/-- 负缺口同样每期放大（绝对值变大）。 -/
+theorem macroB_gap_more_negative (p : MacroBParams) (s : MacroState)
+    (hr : 0 < p.rB) (hg : macroBBillGap p s < 0) :
+    macroBBillGap p (macroBStep p s) < macroBBillGap p s := by
+  rw [macroB_billGap_step]
+  nlinarith [hr, hg]
+
+/-- 稳态债务的利率比较（无除法形式）：(T−G)·r < (T−G)·r'，
+    等价于 Bh* = (T−G)/r 随利率上升而下降（T > G 时）。 -/
+theorem steady_bills_decrease_with_rate (g t r r' : ℚ)
+    (h : g < t) (hrr : r < r') :
+    (t - g) * r < (t - g) * r' := by
+  have hp : 0 < t - g := by linarith
+  nlinarith [hp, hrr]
+
 end Sfc
