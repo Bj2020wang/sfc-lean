@@ -33,6 +33,8 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/RESERVE.lean` | 准备金约束与货币政策传导 | `reserve_constraint_iff`、`reserve_injection_raises_capacity` |
 | `Sfc/Models/FLOAT.lean` | 浮动汇率：估值效应、市场出清与利率平价 | `revalue_conserves_world`、`clearingRate_unique`、`home_rate_appreciates` |
 | `Sfc/Models/MACRO.lean` | 六部门五工具集成模型：财政、信贷、对外资产一体化仿真 | `macro_sectoral_balance`、`macro_world_zero`、`macroPath_balanced` |
+| `Sfc/Models/MACROB.lean` | 行为层：消费函数 + 残差式企业借款 | `macroB_consumption_consistent`、`macroBPath_sectoral` |
+| `Sfc/Models/EDGE.lean` | 边界情形审计：λ、ρ、r、α1 取极端值 | `bills_const_of_lambda_zero`、`alpha1_one_degeneracy` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -210,12 +212,32 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 
 **数值仿真**（g=20、t=18、rB=5%、shareH=1/2、γ=1/10、ca=2）：第 1 期赤字 3、放贷 10、存款 +13.5；第 2 期存款累积到 128.425，所有恒等式逐期成立。
 
-### 14. 政策冲击
+### 14. 行为层、边界与工程验证
+
+**行为层（MACROB）**：消费函数 C = α1·YD + α2·D 接入集成模型；家庭储蓄决定存款，企业借款为残差：
+
+- `macroB_consumption_consistent`：消费闭式解与行为方程一致；
+- `macroB_saving_identity` / `macroBPath_sectoral`：每期部门平衡成立；
+- 数值测试：C=24.5、S=4.5，第 1 期存款 103、贷款降至 79.5（企业净偿还）。
+
+**边界审计（EDGE）**：
+
+- λ=0 / λ=1：对应资产存量冻结（`pc_bills_const_of_lambda_zero`、`pc_deposits_const_of_lambda_one`）；
+- ρ=0：Lean 除以零约定使能力退化为 −D，必须显式排除（`capacity_of_rho_zero`）；
+- r=0：PC 稳态退化为预算平衡 T=G；
+- α1=1：消费行为退化，只要求 α2·D = −X（`alpha1_one_degeneracy`）。
+
+**工程验证**：
+
+- 全库 17 个 Lean 文件，无 `sorry` / `admit` / `axiom`（审计通过）；
+- GitHub Actions CI（`.github/workflows/lean.yml`）：每次 push 自动 `lake build` 并复查审计。
+
+### 15. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 15. 语义测试（非空转验证）
+### 16. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
@@ -256,7 +278,7 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 1. 银行间市场与利率走廊：拆借利率、流动性冲击与最后贷款人；
 2. 参数扫描与敏感性分析：在集成模型上做政策情景比较；
-3. 更完整的语义测试（长路径、冲击级数值实例）；
+3. 长路径收敛与冲击级数值测试（当前为短周期逐点验证）；
 4. 与 Econlib 等 Lean 经济学库的接口对接；
 5. 技术报告发布（arXiv）。
 
