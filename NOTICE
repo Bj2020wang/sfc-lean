@@ -1,0 +1,7 @@
+sfc-lean
+Copyright 2026 the sfc-lean contributors
+
+This product includes software developed by Daniel Lyng as part of Econlib
+(https://github.com/danlyng/Econlib), licensed under the Apache License,
+Version 2.0. The vendored files retain their original copyright headers; see
+Econlib/LICENSE and Econlib/README.md.
