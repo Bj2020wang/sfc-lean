@@ -4,7 +4,8 @@
 > 账不平，编译不过。
 
 技术报告（中文 v0.1）：[docs/technical-report.md](docs/technical-report.md)。  
-与完整 SFC 的差距清单：[docs/gap-analysis.md](docs/gap-analysis.md)。
+与完整 SFC 的差距清单：[docs/gap-analysis.md](docs/gap-analysis.md)。  
+English README: [README.en.md](README.en.md)。
 
 ## 一、为什么做这件事
 
@@ -255,7 +256,7 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 **工程验证**：
 
 - 项目自身 20 个 Lean 文件（另有本地引入的 3 个 Econlib 文件），无 `sorry` / `admit` / `axiom`（审计通过）；
-- GitHub Actions CI（`.github/workflows/lean.yml`）：每次 push 自动 `lake build` 并复查审计。
+- GitHub Actions CI（`.github/workflows/lean.yml`）：在 Ubuntu 上由 `scripts/ci_prepare.py` 把本地 Mathlib 路径替换为固定提交的 git 依赖，`lake update` 后获取 Mathlib 缓存并 `lake build`，再运行 `scripts/check_no_sorry.py` 复查审计。
 
 ### 15. 银行间市场与利率走廊（INTERBANK）
 
@@ -338,6 +339,10 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 1. ✅ 冲击级数值测试（一次性支出、一次性增税、永久支出的脉冲响应；`scripts/shock_scan.py` 交叉验证）；
 2. ✅ Econlib 聚合/市场出清接口对接（第 18 节）；待上游升级到 Lean v4.37 后改为 Lake 依赖；
 3. 技术报告：中文 v0.1 已完成（`docs/technical-report.md`）；arXiv 英文版待办。
+
+## 八、许可
+
+项目代码采用 Apache License 2.0（见 `LICENSE`）。本地引入的 Econlib 子集保留上游 Apache-2.0 许可（`Econlib/LICENSE`），归属说明见 `NOTICE` 与 `Econlib/README.md`。
 
 ## 七、参考
 
