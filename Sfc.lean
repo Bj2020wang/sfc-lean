@@ -15,7 +15,9 @@ import Sfc.Models.MACRO
 import Sfc.Models.MACROB
 import Sfc.Models.EDGE
 import Sfc.Models.SENS
+import Sfc.Models.INTERBANK
 import Sfc.Tests
 
-#check @Sfc.steady_bills_up_with_tax
-#check @Sfc.consumption_increases_with_mpc
+#check @Sfc.corridor_bounds
+#check @Sfc.transfer_total
+#check @Sfc.last_resort_fills_gap
