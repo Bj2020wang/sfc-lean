@@ -10,7 +10,9 @@ import Sfc.Models.BANKPC
 import Sfc.Models.OPENBANK
 import Sfc.Models.CREDIT
 import Sfc.Models.RESERVE
+import Sfc.Models.FLOAT
 import Sfc.Tests
 
-#check @Sfc.reserve_constraint_iff
-#check @Sfc.open_market_contraction
+#check @Sfc.revalue_conserves_world
+#check @Sfc.home_rate_appreciates
+#check @Sfc.foreign_rate_depreciates
