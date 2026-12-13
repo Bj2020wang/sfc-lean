@@ -9,6 +9,7 @@
 | 工具链 | Lean 4 `v4.37.0-rc2` + Mathlib（本地路径依赖） |
 | 代码规模 | 20 个 Lean 文件、2,561 行；147 条定理/引理、123 个定义/结构、97 个编译期数值实例 |
 | 验证状态 | `lake build` 通过；无 `sorry` / `admit` / `axiom` |
+| 项目许可 | Apache-2.0（见 `LICENSE`；Econlib 子集归属见 `NOTICE`） |
 | 上游对接 | Econlib v0.1.4-rc3 的 `AggregateFunctional`、`MarketClearing`（Apache-2.0，上游 `d7bd947`） |
 
 ---
@@ -325,7 +326,7 @@ Econlib（Daniel Lyng，v0.1.4-rc3，Apache-2.0）锁定 Lean/Mathlib `v4.29.0`�
 
 ### 4.4 边界审计与持续集成
 
-`EDGE` 模块专门检查退化参数：$\lambda=0/1$、$\rho=0$、$r=0$、$\alpha_1=1$。这些情形往往触发 Lean 的除以零约定或使经济含义退化，必须显式排除或给出退化结论。仓库包含 GitHub Actions 工作流（`.github/workflows/lean.yml`），配置为在 push 时执行 `lake build` 并复查审计；本报告的构建与审计均在本机完成。
+`EDGE` 模块专门检查退化参数：$\lambda=0/1$、$\rho=0$、$r=0$、$\alpha_1=1$。这些情形往往触发 Lean 的除以零约定或使经济含义退化，必须显式排除或给出退化结论。GitHub Actions 工作流（`.github/workflows/lean.yml`）在 Ubuntu 上由 `scripts/ci_prepare.py` 把本地 Mathlib 路径替换为固定提交的 git 依赖，再 `lake update`、获取 Mathlib 缓存并 `lake build`，最后运行 `scripts/check_no_sorry.py`。
 
 ---
 
@@ -360,7 +361,7 @@ lake build
 
 ### 5.3 许可与上游归属
 
-Econlib 子集按 Apache-2.0 引入，`Econlib/LICENSE` 保留上游许可证，`Econlib/README.md` 记录上游仓库、提交 `d7bd9477476cade1c6695c8891746048ceddc52f`、版本与升级路径。两个 Lean 源文件与上游逐字节一致（已用 SHA-256 校验）。项目自身代码的许可状态需在正式发布前确定。
+项目自身代码采用 Apache-2.0，`LICENSE` 为完整许可证文本，`NOTICE` 记录 Econlib 归属。Econlib 子集按其上游 Apache-2.0 引入，`Econlib/LICENSE` 保留上游许可证，`Econlib/README.md` 记录上游仓库、提交 `d7bd9477476cade1c6695c8891746048ceddc52f`、版本与升级路径。两个 Lean 源文件与上游逐字节一致（已用 SHA-256 校验）。
 
 ### 5.4 可复现性
 
@@ -382,7 +383,7 @@ Econlib 子集按 Apache-2.0 引入，`Econlib/LICENSE` 保留上游许可证，
 4. 退化参数虽已审计，但未覆盖所有边界组合。
 5. Econlib 对接目前只覆盖聚合与市场出清两个模块，且受 Lean v4.29 与 v4.37 的版本差限制；尚未使用其偏好、博弈与一般均衡存在性结果。
 6. 尚未用现实数据校准；数值例主要用于语义验证，不是预测。
-7. CI 工作流目前依赖本机 Mathlib 路径；迁移到托管 CI 需要改为 git 依赖或配置缓存，本报告的构建验证以本机 `lake build` 为准。
+7. CI 已改为固定提交的 Mathlib git 依赖（`scripts/ci_prepare.py`），本地开发仍使用本机路径；首次远端流水线通过后即可作为可移植构建基线。
 
 **后续路线**
 
