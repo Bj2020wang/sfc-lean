@@ -31,6 +31,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/OPENBANK.lean` | 银行 + 开放经济：对外资产、经常账户与三部门平衡 | `open_sectoral_balance`、`openApplyFlows_balanced` |
 | `Sfc/Models/CREDIT.lean` | 信贷周期：繁荣放贷、萧条核销、杠杆动态 | `boom_leverage_up_iff`、`bust_leverage_down`、`bust_leverage_up` |
 | `Sfc/Models/RESERVE.lean` | 准备金约束与货币政策传导 | `reserve_constraint_iff`、`reserve_injection_raises_capacity` |
+| `Sfc/Models/FLOAT.lean` | 浮动汇率：估值效应、市场出清与利率平价 | `revalue_conserves_world`、`clearingRate_unique`、`home_rate_appreciates` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -175,12 +176,23 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 
 数值测试：ρ=1/10、R=10、D=80 → 能力 20；放贷 15 合规、25 违规；注入 2 后能力 40；ρ 升至 1/8 时能力降为 0。
 
-### 12. 政策冲击
+### 12. 浮动汇率（FLOAT）
+
+- **估值效应**：汇率变动重估对外净资产的本币价值，保持世界净头寸为零（`revalue_conserves_world`）；
+- **市场出清**：给定两国存量 X（本币）、Y（外币），唯一出清汇率 `e* = −X/Y`（`clearingRate_unique`）；
+- **无抛补利率平价**：`e = e'·(1+i_f)/(1+i_h)`；
+  - 本国利率上升 ⇒ 本币升值（`home_rate_appreciates`）；
+  - 外国利率上升 ⇒ 本币贬值（`foreign_rate_depreciates`）；
+  - 预期未来汇率上升 ⇒ 当前汇率上升（`expected_depreciation_raises_spot`）。
+
+数值测试：e'=7.2、i_h=5%、i_f=2% → e≈6.994；本国利率升到 6% → 升值；外国利率升到 3% → 贬值；X=−20、Y=4 → e*=5。
+
+### 13. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 13. 语义测试（非空转验证）
+### 14. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
