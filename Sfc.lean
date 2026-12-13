@@ -6,8 +6,8 @@ import Sfc.Models.Rule
 import Sfc.Models.OPEN
 import Sfc.Models.NFA
 import Sfc.Models.BANK
+import Sfc.Models.BANKPC
 import Sfc.Tests
 
-#check @Sfc.bank_world_balanced
-#check @Sfc.lend_creates_deposits
-#check @Sfc.bank_netWorth
+#check @Sfc.sectoral_balance_with_banks
+#check @Sfc.applyFlows_balanced
