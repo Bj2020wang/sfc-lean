@@ -7,7 +7,8 @@ import Sfc.Models.OPEN
 import Sfc.Models.NFA
 import Sfc.Models.BANK
 import Sfc.Models.BANKPC
+import Sfc.Models.OPENBANK
 import Sfc.Tests
 
-#check @Sfc.sectoral_balance_with_banks
-#check @Sfc.applyFlows_balanced
+#check @Sfc.open_sectoral_balance
+#check @Sfc.openApplyFlows_balanced
