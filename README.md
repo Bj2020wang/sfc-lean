@@ -30,6 +30,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/BANKPC.lean` | 银行与 PC 整合：部门平衡升级版、流量-存量一致性 | `sectoral_balance_with_banks`、`applyFlows_balanced` |
 | `Sfc/Models/OPENBANK.lean` | 银行 + 开放经济：对外资产、经常账户与三部门平衡 | `open_sectoral_balance`、`openApplyFlows_balanced` |
 | `Sfc/Models/CREDIT.lean` | 信贷周期：繁荣放贷、萧条核销、杠杆动态 | `boom_leverage_up_iff`、`bust_leverage_down`、`bust_leverage_up` |
+| `Sfc/Models/RESERVE.lean` | 准备金约束与货币政策传导 | `reserve_constraint_iff`、`reserve_injection_raises_capacity` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -158,12 +159,28 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 
 数值测试：繁荣后 L=120、E=105，注资 10 后杠杆 24/23 ≤ 1.1；κ=1/5 时信贷零增长，κ=1/4 时信贷收缩到 95。
 
-### 11. 政策冲击
+### 11. 准备金约束与货币政策传导
+
+法定准备金率 ρ 要求 `ρ · (D + Δ) ≤ R`。放贷创造存款，因此受准备金约束，最大放贷能力：
+
+```
+Δmax = R/ρ − D
+```
+
+- `reserve_constraint_iff`：满足法定要求 ⟺ 放贷不超过能力；
+- `capacity_after_lending`：每放贷 Δ，能力恰好减少 Δ——信贷扩张自我限制；
+- `capacity_decreases_with_rho`：提高准备金率 ⇒ 能力下降；
+- `reserve_injection_raises_capacity`：央行注入准备金 ΔR ⇒ 能力增加 ΔR/ρ；
+- `open_market_contraction`：公开市场回收准备金 ⇒ 能力下降。
+
+数值测试：ρ=1/10、R=10、D=80 → 能力 20；放贷 15 合规、25 违规；注入 2 后能力 40；ρ 升至 1/8 时能力降为 0。
+
+### 12. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 12. 语义测试（非空转验证）
+### 13. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
@@ -203,7 +220,7 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 **路线图**
 
 1. 浮动汇率与利率平价：汇率内生决定、两国产出联动；
-2. 准备金约束与货币政策传导：央行操作、银行间利率与信贷供给；
+2. 银行间市场与利率走廊：拆借利率、流动性冲击与最后贷款人；
 3. 更完整的语义测试（路径级、冲击级数值实例）；
 4. 与 Econlib 等 Lean 经济学库的接口对接；
 5. 技术报告发布（arXiv）。
