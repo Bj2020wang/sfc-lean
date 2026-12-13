@@ -36,6 +36,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/MACROB.lean` | 行为层：消费函数 + 残差式企业借款 | `macroB_consumption_consistent`、`macroBPath_sectoral` |
 | `Sfc/Models/EDGE.lean` | 边界情形审计：λ、ρ、r、α1 取极端值 | `bills_const_of_lambda_zero`、`alpha1_one_degeneracy` |
 | `Sfc/Models/SENS.lean` | 参数敏感性：税率、支出、消费倾向的比较静态 | `steady_bills_up_with_tax`、`consumption_increases_with_mpc` |
+| `Sfc/Models/INTERBANK.lean` | 银行间市场：利率走廊、准备金拆借、最后贷款人 | `corridor_bounds`、`transfer_total`、`last_resort_fills_gap` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -251,12 +252,20 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 - 全库 17 个 Lean 文件，无 `sorry` / `admit` / `axiom`（审计通过）；
 - GitHub Actions CI（`.github/workflows/lean.yml`）：每次 push 自动 `lake build` 并复查审计。
 
-### 15. 政策冲击
+### 15. 银行间市场与利率走廊（INTERBANK）
+
+- **利率走廊**：i(x) = iD + (iL − iD)·x，x ∈ [0,1] 为流动性压力；恒有 iD ≤ i ≤ iL；压力上升、提高走廊上限或下限都会推高银行间利率；
+- **银行间拆借**：准备金在两家银行间转移，系统总量不变（`transfer_total`）；
+- **最后贷款人**：盈余行不足时，央行补足缺口 `cbLend = max(0, need − surplus)`，盈余 + 最后贷款恰好填平缺口（`last_resort_fills_gap`）。
+
+数值测试：iD=1%、iL=5%，x=1/2 → 3%；压力 0.4 → 0.6，利率 2.6% → 3.4%；A=10、B=20 拆借 5 → 15/15，总量 30 不变；缺口 12、盈余 5 → 央行贷 7。
+
+### 16. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 16. 语义测试（非空转验证）
+### 17. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
@@ -295,10 +304,9 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 **路线图**
 
-1. 银行间市场与利率走廊：拆借利率、流动性冲击与最后贷款人；
-2. 冲击级数值测试（外生冲击下的路径与稳态偏离）；
-3. 与 Econlib 等 Lean 经济学库的接口对接；
-4. 技术报告发布（arXiv）。
+1. 冲击级数值测试（外生冲击下的路径与稳态偏离）；
+2. 与 Econlib 等 Lean 经济学库的接口对接；
+3. 技术报告发布（arXiv）。
 
 ## 七、参考
 
