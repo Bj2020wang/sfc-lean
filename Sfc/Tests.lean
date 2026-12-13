@@ -11,6 +11,7 @@ import Sfc.Models.OPENBANK
 import Sfc.Models.CREDIT
 import Sfc.Models.RESERVE
 import Sfc.Models.FLOAT
+import Sfc.Models.MACRO
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -326,5 +327,45 @@ example : clearingRate (-20) 4 = 5 := by
 example : (-20 : ℚ) + clearingRate (-20) 4 * 4 = 0 := by
   rw [clearingRate_world]
   norm_num
+
+/-! ## 集成模型测试：g=20、t=18、rB=5%、shareH=1/2、γ=1/10、ca=2 -/
+
+def macroP : MacroParams :=
+  { g := 20, t := 18, rB := 1 / 20, shareH := 1 / 2, γ := 1 / 10, ca := 2, retain := 0 }
+
+def macroS : MacroState :=
+  { deposits := 100, loans := 80, reserves := 10, billsH := 10, billsB := 10,
+    billsCB := 0, foreignAssets := 5, equity := 5, bankIdentity := by norm_num }
+
+/-- 第 1 期：赤字 3，家庭/银行各买债 1.5；放贷 10；对外资产 +2；存款 +13.5。 -/
+example : (macroPath macroP macroS 1).deposits = 227 / 2 := by
+  norm_num [macroPath, macroStep, macroFlows, govDeficit, macroP, macroS]
+
+example : (macroPath macroP macroS 1).loans = 90 := by
+  norm_num [macroPath, macroStep, macroFlows, govDeficit, macroP, macroS]
+
+example : (macroPath macroP macroS 1).billsH = 23 / 2 := by
+  norm_num [macroPath, macroStep, macroFlows, govDeficit, macroP, macroS]
+
+example : (macroPath macroP macroS 1).foreignAssets = 7 := by
+  norm_num [macroPath, macroStep, macroFlows, govDeficit, macroP, macroS]
+
+/-- 部门平衡：家庭储蓄 15 = 放贷 10 + 赤字 3 + 对外资产 2 − 留存 0。 -/
+example : openHouseholdSaving (macroFlows macroP macroS) = 15 := by
+  norm_num [openHouseholdSaving, macroFlows, govDeficit, macroP, macroS]
+
+example :
+    (macroFlows macroP macroS).dLoans + (macroFlows macroP macroS).deficit
+      + nfaChange (macroFlows macroP macroS) - (macroFlows macroP macroS).dEquity = 15 := by
+  norm_num [macroFlows, govDeficit, nfaChange, macroP, macroS]
+
+/-- 银行净值与存量恒等式一致。 -/
+example : netWorth (macroBSheet macroS) 2 = 5 := by
+  rw [macro_bank_netWorth]
+  norm_num [macroS]
+
+/-- 第 2 期：存款继续累积到 128.425。 -/
+example : (macroPath macroP macroS 2).deposits = 5137 / 40 := by
+  norm_num [macroPath, macroStep, macroFlows, govDeficit, macroP, macroS]
 
 end Sfc
