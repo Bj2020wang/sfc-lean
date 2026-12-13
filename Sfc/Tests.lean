@@ -14,6 +14,7 @@ import Sfc.Models.FLOAT
 import Sfc.Models.MACRO
 import Sfc.Models.MACROB
 import Sfc.Models.EDGE
+import Sfc.Models.SENS
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -430,5 +431,20 @@ example : macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) = -441 / 800 
 /-- 稳态债务随利率下降（无除法形式）：2×5% < 2×10%（等价于 40 > 20）。 -/
 example : (20 - 18 : ℚ) * (1 / 20) < (20 - 18 : ℚ) * (1 / 10) := by
   apply steady_bills_decrease_with_rate <;> norm_num
+
+/-! ## 敏感性测试 -/
+
+/-- 税率从 20 提高到 21：稳态债务承压能力上升。 -/
+example : ((20 : ℚ) - 18) * (1 / 20) < ((21 : ℚ) - 18) * (1 / 20) := by
+  apply steady_bills_up_with_tax <;> norm_num
+
+/-- 支出从 18 提高到 19：稳态债务承压能力下降。 -/
+example : ((20 : ℚ) - 19) * (1 / 20) < ((20 : ℚ) - 18) * (1 / 20) := by
+  apply steady_bills_down_with_spending <;> norm_num
+
+/-- 消费随边际消费倾向上升：α1 从 2/5 提高到 1/2，消费从 59/3 升到 49/2。 -/
+example : ((2 / 5 : ℚ) * (9 / 2) + (1 / 10) * 100) / (1 - 2 / 5)
+    < ((1 / 2 : ℚ) * (9 / 2) + (1 / 10) * 100) / (1 - 1 / 2) := by
+  apply consumption_increases_with_mpc <;> norm_num
 
 end Sfc
