@@ -12,6 +12,8 @@ import Sfc.Models.CREDIT
 import Sfc.Models.RESERVE
 import Sfc.Models.FLOAT
 import Sfc.Models.MACRO
+import Sfc.Models.MACROB
+import Sfc.Models.EDGE
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -367,5 +369,28 @@ example : netWorth (macroBSheet macroS) 2 = 5 := by
 /-- 第 2 期：存款继续累积到 128.425。 -/
 example : (macroPath macroP macroS 2).deposits = 5137 / 40 := by
   norm_num [macroPath, macroStep, macroFlows, govDeficit, macroP, macroS]
+
+/-! ## 行为层测试：α1=1/2、α2=1/10 -/
+
+def macroBP : MacroBParams :=
+  { g := 20, t := 18, rB := 1 / 20, shareH := 1 / 2, ca := 2, retain := 0,
+    α1 := 1 / 2, α2 := 1 / 10 }
+
+/-- 消费闭式解：C = [α1·(G+CA−T+r·B_h) + α2·D]/(1−α1) = 24.5。 -/
+example : macroBConsumption macroBP macroS = 49 / 2 := by
+  norm_num [macroBConsumption, macroBP, macroS]
+
+/-- 家庭储蓄：S = YD − C = 4.5。 -/
+example : macroBSaving macroBP macroS = 9 / 2 := by
+  norm_num [macroBSaving, macroBConsumption, macroBYD, macroBP, macroS]
+
+/-- 行为模型第 1 期：存款 103、贷款降至 79.5（企业借款为残差）。 -/
+example : (macroBPath macroBP macroS 1).deposits = 103 := by
+  norm_num [macroBPath, macroBStep, macroBFlows, macroBSaving, macroBConsumption,
+    macroBYD, macroBGovDeficit, macroBP, macroS]
+
+example : (macroBPath macroBP macroS 1).loans = 159 / 2 := by
+  norm_num [macroBPath, macroBStep, macroBFlows, macroBSaving, macroBConsumption,
+    macroBYD, macroBGovDeficit, macroBP, macroS]
 
 end Sfc
