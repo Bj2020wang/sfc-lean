@@ -1,5 +1,7 @@
 # sfc-lean：存量-流量一致宏观模型的 Lean 4 形式化
 
+![Lean CI](https://github.com/Bj2020wang/sfc-lean/actions/workflows/lean.yml/badge.svg)
+
 > 用 Lean 4 把 SFC（Stock-Flow Consistent）宏观模型的**核算内核**写成机器可检查的定理：
 > 账不平，编译不过。
 
