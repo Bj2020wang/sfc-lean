@@ -26,6 +26,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/Rule.lean` | 含财政规则的 PC：税收 T = t₀ + τ·(r·B) | `ruleStep_b`、`ruleGap_tendsto_zero`、`ruleGap_one_step_zero` |
 | `Sfc/Models/OPEN.lean` | 开放经济四部门（家庭、企业、政府、国外）：出口 X、进口 M | `open_three_balances`、`open_world_balanced` |
 | `Sfc/Models/NFA.lean` | 净外国资产累积与两国镜像（汇率 e） | `nfaPath_mirror`、`exchange_adjusted_mirror` |
+| `Sfc/Models/BANK.lean` | 商业银行：五部门四工具存量结构、贷款创造存款、坏账核销 | `bank_world_balanced`、`lend_creates_deposits` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -94,12 +95,24 @@ X + e·Y = 0  且  CA_h + e·CA_f = 0  ⇒  任意期 X + e·Y = 0
 
 即世界净外部头寸恒为零（`nfaPath_mirror`）；含汇率折算的镜像 CA_f = −(X−M)/e 亦已证明（`exchange_adjusted_mirror`）。
 
-### 7. 政策冲击
+### 7. 商业银行（BANK）
+
+五部门（家庭、企业、银行、央行、政府）四工具（存款、贷款、准备金、政府债券）的存量矩阵：每种工具资产 = 负债，五部门净值之和为零（`bank_world_balanced`）。
+
+流量层面（内生货币）：
+
+- **放贷** Δ：贷款与存款同时 +Δ，银行恒等式 L + R = D + E 自动保持（`lend_balanced`）——贷款创造存款；
+- **存款提现**：存款与准备金同时减少；
+- **坏账核销**：贷款与权益同时减少——损失由银行资本吸收（`writeOff`）。
+
+数值测试：D=100、L=80、R=10、债券 5+10+5 → 银行净值 0；放贷 5 后存款 105；核销 5 后权益 −15。
+
+### 8. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 8. 语义测试（非空转验证）
+### 9. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
