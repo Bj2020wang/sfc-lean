@@ -7,6 +7,7 @@
 
 技术报告（中文 v0.1）：[docs/technical-report.md](docs/technical-report.md)。  
 与完整 SFC 的差距清单：[docs/gap-analysis.md](docs/gap-analysis.md)。  
+英文论文提纲：[docs/paper-outline.md](docs/paper-outline.md)。  
 English README: [README.en.md](README.en.md)。
 
 ## 一、为什么做这件事
