@@ -265,4 +265,25 @@ example : (creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 2).loans = 108
   rw [cyc2]
   norm_num [bustStep, boomStep, creditS]
 
+/-! ## 政策干预测试 -/
+
+/-- 繁荣后 L=120、E=105，杠杆 8/7 > 1.1；注资 10 后杠杆 24/23 ≤ 1.1。 -/
+example :
+    leverage (injectCapital 10 (boomStep (1 / 5) (1 / 20) creditS)) ≤ 11 / 10 := by
+  norm_num [leverage, injectCapital, boomStep, creditS]
+
+/-- 逆周期缓冲 κ = γ 时，信贷零增长。 -/
+example : (boomStepBuffered (1 / 5) (1 / 5) (1 / 20) creditS).loans = 100 := by
+  norm_num [boomStepBuffered, creditS]
+
+/-- κ = 1/4 > γ = 1/5 时，信贷收缩到 95。 -/
+example : (boomStepBuffered (1 / 5) (1 / 4) (1 / 20) creditS).loans = 95 := by
+  norm_num [boomStepBuffered, creditS]
+
+/-- 缓冲越大，繁荣之后的杠杆越低。 -/
+example :
+    leverage (boomStepBuffered (1 / 5) (1 / 5) (1 / 20) creditS)
+      < leverage (boomStepBuffered (1 / 5) 0 (1 / 20) creditS) := by
+  apply higher_buffer_lowers_leverage <;> norm_num [creditS]
+
 end Sfc
