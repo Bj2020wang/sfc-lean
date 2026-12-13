@@ -32,6 +32,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/CREDIT.lean` | 信贷周期：繁荣放贷、萧条核销、杠杆动态 | `boom_leverage_up_iff`、`bust_leverage_down`、`bust_leverage_up` |
 | `Sfc/Models/RESERVE.lean` | 准备金约束与货币政策传导 | `reserve_constraint_iff`、`reserve_injection_raises_capacity` |
 | `Sfc/Models/FLOAT.lean` | 浮动汇率：估值效应、市场出清与利率平价 | `revalue_conserves_world`、`clearingRate_unique`、`home_rate_appreciates` |
+| `Sfc/Models/MACRO.lean` | 六部门五工具集成模型：财政、信贷、对外资产一体化仿真 | `macro_sectoral_balance`、`macro_world_zero`、`macroPath_balanced` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -187,12 +188,34 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 
 数值测试：e'=7.2、i_h=5%、i_f=2% → e≈6.994；本国利率升到 6% → 升值；外国利率升到 3% → 贬值；X=−20、Y=4 → e*=5。
 
-### 13. 政策冲击
+### 13. 完整的多部门集成模型（MACRO）
+
+六部门（家庭、企业、银行、央行、政府、国外）× 五工具（存款、贷款、准备金、国债、对外资产）。
+
+一期之内：
+
+- 政府赤字 = 支出 + 国债利息 − 税收 → 家庭与银行按份额购债融资；
+- 银行按存款比例放贷，贷款创造等额存款；
+- 经常账户顺差转化为银行对外资产；
+- 银行利润按留存率进入权益。
+
+**直接复用前文的定理**：
+
+- `macro_sectoral_balance`：家庭储蓄 = 企业借款 + 赤字 + 对外资产增加 − 银行留存利润（来自 OPENBANK）；
+- `macro_three_balances`：经常账户 = 私人净贷出 + 政府净贷出；
+- `macro_deficit_financed`：赤字 = 家庭购债 + 银行购债 + Δ准备金；
+- `macroPath_balanced`：路径上银行恒等式始终成立；
+- `macro_world_zero`：六部门五工具存量矩阵列和为零，世界净值之和为零；
+- `macro_bank_netWorth`：银行净值 = 权益。
+
+**数值仿真**（g=20、t=18、rB=5%、shareH=1/2、γ=1/10、ca=2）：第 1 期赤字 3、放贷 10、存款 +13.5；第 2 期存款累积到 128.425，所有恒等式逐期成立。
+
+### 14. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 14. 语义测试（非空转验证）
+### 15. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
@@ -231,9 +254,9 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 **路线图**
 
-1. 浮动汇率与利率平价：汇率内生决定、两国产出联动；
-2. 银行间市场与利率走廊：拆借利率、流动性冲击与最后贷款人；
-3. 更完整的语义测试（路径级、冲击级数值实例）；
+1. 银行间市场与利率走廊：拆借利率、流动性冲击与最后贷款人；
+2. 参数扫描与敏感性分析：在集成模型上做政策情景比较；
+3. 更完整的语义测试（长路径、冲击级数值实例）；
 4. 与 Econlib 等 Lean 经济学库的接口对接；
 5. 技术报告发布（arXiv）。
 
