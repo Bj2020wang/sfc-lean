@@ -6,6 +6,7 @@ import Sfc.Models.Rule
 import Sfc.Models.OPEN
 import Sfc.Models.NFA
 import Sfc.Models.BANK
+import Sfc.Models.BANKPC
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -132,5 +133,37 @@ example : (lend 5 bankB).deposits = 105 := by
 example : (writeOff 5 bankB).equity = -15 := by
   simp [writeOff, bankB]
   norm_num
+
+/-! ## 银行 + PC 整合测试 -/
+
+def bankPCFlows : BankingFlows :=
+  { dDeposits := 10
+    dBillsH := 5
+    dLoans := 10
+    dBillsB := 0
+    dReserves := 2
+    dEquity := 2
+    deficit := 7
+    bank_flow := by ring
+    gov_flow := by ring }
+
+example : householdSaving bankPCFlows = 15 := by
+  rw [sectoral_balance_with_banks]
+  norm_num [bankPCFlows]
+
+example : householdSaving (deficitBillsFlows 5) = 5 := by
+  rw [pc_identity_recovered (deficitBillsFlows 5)
+    (by simp [deficitBillsFlows]) (by simp [deficitBillsFlows])]
+  norm_num [householdSaving, deficitBillsFlows]
+
+def bankPCState : BankingState :=
+  { loans := 80, billsB := 10, reserves := 10, deposits := 100, equity := 0,
+    identity := by norm_num }
+
+example : (applyFlows bankPCState (lendFlows 5)).deposits = 105 := by
+  norm_num [applyFlows, lendFlows, bankPCState]
+
+example : (applyFlows bankPCState (lendFlows 5)).loans = 85 := by
+  norm_num [applyFlows, lendFlows, bankPCState]
 
 end Sfc
