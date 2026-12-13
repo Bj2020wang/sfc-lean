@@ -37,6 +37,8 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/EDGE.lean` | 边界情形审计：λ、ρ、r、α1 取极端值 | `bills_const_of_lambda_zero`、`alpha1_one_degeneracy` |
 | `Sfc/Models/SENS.lean` | 参数敏感性：税率、支出、消费倾向的比较静态 | `steady_bills_up_with_tax`、`consumption_increases_with_mpc` |
 | `Sfc/Models/INTERBANK.lean` | 银行间市场：利率走廊、准备金拆借、最后贷款人 | `corridor_bounds`、`transfer_total`、`last_resort_fills_gap` |
+| `Sfc/Bridge/Econlib.lean` | Econlib 对接：聚合函数与市场出清接口 | `bsheet_instrument_clears`、`tmatrix_flow_clears`、`sectorAverage_netWorth_zero` |
+| `Econlib/`（本地引入） | Econlib 上游两模块（Apache-2.0）：`AggregateFunctional`、`MarketClearing` | 见 `Econlib/README.md` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -249,7 +251,7 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 
 **工程验证**：
 
-- 全库 17 个 Lean 文件，无 `sorry` / `admit` / `axiom`（审计通过）；
+- 项目自身 20 个 Lean 文件（另有本地引入的 3 个 Econlib 文件），无 `sorry` / `admit` / `axiom`（审计通过）；
 - GitHub Actions CI（`.github/workflows/lean.yml`）：每次 push 自动 `lake build` 并复查审计。
 
 ### 15. 银行间市场与利率走廊（INTERBANK）
@@ -284,6 +286,19 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 - PC：T=22=G+r·B、Y=40、H=100、B=20 → 稳态一步不动；赤字情形货币与债券同步上升；
 - 规则：τ=21（λ=0.5、r=0.1）时债务缺口一步归零。
 
+### 18. Econlib 对接（聚合与市场出清）
+
+[Econlib](https://github.com/danlyng/Econlib)（Daniel Lyng，v0.1.4-rc3，Apache-2.0）把聚合、偏好、博弈与一般均衡形式化。上游锁定 Lean/Mathlib `v4.29.0`，本项目使用 `v4.37.0-rc2`，无法直接作为 Lake 依赖；因此把与核算最相关的两个上游模块**原样引入** `Econlib/`（`AggregateFunctional`、`MarketClearing`），在 `Sfc/Bridge/Econlib.lean` 中做接口证明。
+
+- `sectorAverage`：有限部门上的等权平均聚合，是 Econlib `AggregateFunctional` 的实例（归一化：常数 1 聚合成 1）；
+- `bsheet_instrument_clears`：资产负债表每种工具的列和为零 ⇒ 正头寸聚合（需求）等于负头寸聚合（供给），即 `Econlib.Equilibrium.ClearsMarket`；
+- `tmatrix_flow_clears`：交易矩阵每个 flow 的行和为零 ⇒ 收支两腿在同一出清接口下相等；
+- `sectorAverage_netWorth_zero`：封闭经济净值之和为零 ⇒ Econlib 聚合视角下净值为零。
+
+数值测试：两部门、两工具 `[5,−2; −5,2]`，工具 0 的正头寸与负头寸聚合相等；两部门统计量 (1,3) 的等权平均为 2。
+
+**升级路径**：Econlib 发布支持 Lean v4.37 的版本后，删除本地 `Econlib/` 副本，在 `lakefile.lean` 中改为正常的 `require econlib from git ...`，桥接文件保持不变（只依赖上游命名空间）。
+
 ## 四、设计原则
 
 1. **核算与行为分离**：`pcStepWith` 接收任意消费值，先证明纯核算恒等式；行为方程（`pcConsumption` 的闭式解）作为独立层注入，并被证明自洽（`pcStep_consumption_eq`）。
@@ -297,6 +312,8 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 $env:Path = "C:\lean-tools\mingit\cmd;C:\lean-tools\elan-home\bin;" + $env:Path
 $env:ELAN_HOME = "C:\lean-tools\elan-home"
 lake build
+# 只构建本地引入的 Econlib 子集（可选）：
+lake build Econlib
 ```
 
 Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安装步骤见项目提交历史或问作者。
@@ -309,13 +326,14 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 - 无预期、不确定性与金融摩擦；
 - 银行、开放经济、信贷周期等为模块化扩展，尚未汇入单一一般均衡闭环；
+- Econlib 上游锁定 Lean v4.29，本项目 v4.37，暂以本地引入两模块的方式对接；
 - 稳定性只针对债券缺口（货币存量由缺口累积，未单独列收敛定理）；
 - 退化参数（α1 = 1、λ ∈ {0,1}）未覆盖。
 
 **路线图**
 
 1. ✅ 冲击级数值测试（一次性支出、一次性增税、永久支出的脉冲响应；`scripts/shock_scan.py` 交叉验证）；
-2. 与 Econlib 等 Lean 经济学库的接口对接；
+2. ✅ Econlib 聚合/市场出清接口对接（第 18 节）；待上游升级到 Lean v4.37 后改为 Lake 依赖；
 3. 技术报告发布（arXiv）。
 
 ## 七、参考
