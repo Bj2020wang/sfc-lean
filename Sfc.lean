@@ -8,7 +8,9 @@ import Sfc.Models.NFA
 import Sfc.Models.BANK
 import Sfc.Models.BANKPC
 import Sfc.Models.OPENBANK
+import Sfc.Models.CREDIT
 import Sfc.Tests
 
-#check @Sfc.open_sectoral_balance
-#check @Sfc.openApplyFlows_balanced
+#check @Sfc.boom_leverage_up_iff
+#check @Sfc.bust_leverage_down
+#check @Sfc.bust_leverage_up
