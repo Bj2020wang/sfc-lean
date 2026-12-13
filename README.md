@@ -3,7 +3,8 @@
 > 用 Lean 4 把 SFC（Stock-Flow Consistent）宏观模型的**核算内核**写成机器可检查的定理：
 > 账不平，编译不过。
 
-技术报告（中文 v0.1）：[docs/technical-report.md](docs/technical-report.md)。
+技术报告（中文 v0.1）：[docs/technical-report.md](docs/technical-report.md)。  
+与完整 SFC 的差距清单：[docs/gap-analysis.md](docs/gap-analysis.md)。
 
 ## 一、为什么做这件事
 
