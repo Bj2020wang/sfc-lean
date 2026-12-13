@@ -15,6 +15,7 @@ import Sfc.Models.MACRO
 import Sfc.Models.MACROB
 import Sfc.Models.EDGE
 import Sfc.Models.SENS
+import Sfc.Models.INTERBANK
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -446,5 +447,46 @@ example : ((20 : ℚ) - 19) * (1 / 20) < ((20 : ℚ) - 18) * (1 / 20) := by
 example : ((2 / 5 : ℚ) * (9 / 2) + (1 / 10) * 100) / (1 - 2 / 5)
     < ((1 / 2 : ℚ) * (9 / 2) + (1 / 10) * 100) / (1 - 1 / 2) := by
   apply consumption_increases_with_mpc <;> norm_num
+
+/-! ## 银行间市场测试：iD=1%、iL=5% -/
+
+example : corridorRate (1 / 100) (5 / 100) (1 / 2) = 3 / 100 := by
+  norm_num [corridorRate]
+
+example : (1 / 100 : ℚ) ≤ corridorRate (1 / 100) (5 / 100) (3 / 4)
+    ∧ corridorRate (1 / 100) (5 / 100) (3 / 4) ≤ 5 / 100 := by
+  apply corridor_bounds <;> norm_num
+
+/-- 流动性压力 0.4 → 0.6：利率 2.6% → 3.4%。 -/
+example : corridorRate (1 / 100) (5 / 100) (2 / 5)
+    < corridorRate (1 / 100) (5 / 100) (3 / 5) := by
+  apply corridor_increases_with_pressure <;> norm_num
+
+/-- 上限从 5% 提到 6%。 -/
+example : corridorRate (1 / 100) (5 / 100) (1 / 2)
+    < corridorRate (1 / 100) (6 / 100) (1 / 2) := by
+  apply corridor_increases_with_ceiling <;> norm_num
+
+/-- 下限从 1% 提到 2%。 -/
+example : corridorRate (1 / 100) (5 / 100) (1 / 2)
+    < corridorRate (2 / 100) (5 / 100) (1 / 2) := by
+  apply corridor_increases_with_floor <;> norm_num
+
+/-- 拆借 5：A 10→15，系统总量 30 不变。 -/
+example : (transfer 5 { reservesA := 10, reservesB := 20 }).reservesA = 15 := by
+  norm_num [transfer]
+
+example :
+    (transfer 5 { reservesA := 10, reservesB := 20 }).reservesA
+      + (transfer 5 { reservesA := 10, reservesB := 20 }).reservesB = 30 := by
+  rw [transfer_total]
+  norm_num
+
+/-- 最后贷款：缺口 12、盈余 5 → 央行贷 7。 -/
+example : cbLend 12 5 = 7 := by
+  norm_num [cbLend]
+
+example : 5 + cbLend 12 5 = 12 := by
+  rw [last_resort_fills_gap] <;> norm_num
 
 end Sfc
