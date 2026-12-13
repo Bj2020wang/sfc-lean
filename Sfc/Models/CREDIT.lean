@@ -82,4 +82,59 @@ theorem bust_leverage_up (δ : ℚ) (s : CreditState)
   field_simp
   nlinarith [hδ0, hL, he, hEL, hd]
 
+/-! ## 多期路径：阈值触发繁荣/萧条切换 -/
+
+/-- 阈值规则：杠杆率不高于 thr 时放贷（繁荣），否则核销（萧条）。 -/
+def creditStep (γ m δ thr : ℚ) (s : CreditState) : CreditState :=
+  if leverage s ≤ thr then boomStep γ m s else bustStep δ s
+
+/-- 繁荣分支。 -/
+theorem creditStep_boom (γ m δ thr : ℚ) (s : CreditState)
+    (h : leverage s ≤ thr) : creditStep γ m δ thr s = boomStep γ m s := by
+  unfold creditStep
+  rw [if_pos h]
+
+/-- 萧条分支。 -/
+theorem creditStep_bust (γ m δ thr : ℚ) (s : CreditState)
+    (h : thr < leverage s) : creditStep γ m δ thr s = bustStep δ s := by
+  unfold creditStep
+  rw [if_neg (not_le.mpr h)]
+
+/-- 逐期路径。 -/
+def creditPath (γ m δ thr : ℚ) (s0 : CreditState) : ℕ → CreditState
+  | 0 => s0
+  | n + 1 => creditStep γ m δ thr (creditPath γ m δ thr s0 n)
+
+/-- 路径不变量：只要每次核销都有资本覆盖（E > δ·L），贷款与权益在路径上始终为正。 -/
+theorem creditPath_positive (γ m δ thr : ℚ) (s0 : CreditState)
+    (hγ : 0 < γ) (hm : 0 < m) (hδ0 : 0 < δ) (hδ1 : δ < 1)
+    (hL0 : 0 < s0.loans) (hE0 : 0 < s0.equity)
+    (hguard : ∀ n : ℕ,
+      ¬ leverage (creditPath γ m δ thr s0 n) ≤ thr →
+      0 < (creditPath γ m δ thr s0 n).equity - δ * (creditPath γ m δ thr s0 n).loans) :
+    ∀ n : ℕ,
+      0 < (creditPath γ m δ thr s0 n).loans ∧ 0 < (creditPath γ m δ thr s0 n).equity := by
+  intro n
+  induction n with
+  | zero => exact ⟨hL0, hE0⟩
+  | succ n ih =>
+      by_cases h : leverage (creditPath γ m δ thr s0 n) ≤ thr
+      · have hb : creditStep γ m δ thr (creditPath γ m δ thr s0 n)
+            = boomStep γ m (creditPath γ m δ thr s0 n) :=
+          creditStep_boom γ m δ thr _ h
+        rw [creditPath, hb]
+        simp only [boomStep]
+        constructor
+        · nlinarith [hγ, ih.1, ih.2]
+        · nlinarith [hm, ih.1, ih.2]
+      · have hb : creditStep γ m δ thr (creditPath γ m δ thr s0 n)
+            = bustStep δ (creditPath γ m δ thr s0 n) :=
+          creditStep_bust γ m δ thr _ (lt_of_not_ge h)
+        rw [creditPath, hb]
+        simp only [bustStep]
+        have hg := hguard n h
+        constructor
+        · nlinarith [hδ0, hδ1, ih.1]
+        · simpa using hg
+
 end Sfc
