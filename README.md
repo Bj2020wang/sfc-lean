@@ -33,7 +33,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/RESERVE.lean` | 准备金约束与货币政策传导 | `reserve_constraint_iff`、`reserve_injection_raises_capacity` |
 | `Sfc/Models/FLOAT.lean` | 浮动汇率：估值效应、市场出清与利率平价 | `revalue_conserves_world`、`clearingRate_unique`、`home_rate_appreciates` |
 | `Sfc/Models/MACRO.lean` | 六部门五工具集成模型：财政、信贷、对外资产一体化仿真 | `macro_sectoral_balance`、`macro_world_zero`、`macroPath_balanced` |
-| `Sfc/Models/MACROB.lean` | 行为层：消费函数 + 残差式企业借款 | `macroB_consumption_consistent`、`macroBPath_sectoral` |
+| `Sfc/Models/MACROB.lean` | 行为层：消费函数 + 残差式企业借款；国债缺口动态与冲击脉冲响应 | `macroB_consumption_consistent`、`macroBPath_sectoral`、`shock_effect`、`taxShock_effect`、`permanentShock_effect` |
 | `Sfc/Models/EDGE.lean` | 边界情形审计：λ、ρ、r、α1 取极端值 | `bills_const_of_lambda_zero`、`alpha1_one_degeneracy` |
 | `Sfc/Models/SENS.lean` | 参数敏感性：税率、支出、消费倾向的比较静态 | `steady_bills_up_with_tax`、`consumption_increases_with_mpc` |
 | `Sfc/Models/INTERBANK.lean` | 银行间市场：利率走廊、准备金拆借、最后贷款人 | `corridor_bounds`、`transfer_total`、`last_resort_fills_gap` |
@@ -260,10 +260,21 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 
 数值测试：iD=1%、iL=5%，x=1/2 → 3%；压力 0.4 → 0.6，利率 2.6% → 3.4%；A=10、B=20 拆借 5 → 15/15，总量 30 不变；缺口 12、盈余 5 → 央行贷 7。
 
-### 16. 政策冲击
+### 16. 政策冲击与冲击级测试
+
+**SIM / PC 的一次性冲击**：
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
+
+**MACROB 的脉冲响应（冲击级）**：以国债缺口 Gap = r·B + (G−T) 为观测变量，冲击期替换参数、之后恢复基线：
+
+- 一次性支出 +Δ：冲击期缺口增加 r·Δ，此后按 (1+r) 放大——`shock_effect`：effect(n) = r·Δ·(1+r)ⁿ；
+- 一次性增税 +Δ：对称地下降 r·Δ——`taxShock_effect`：effect(n) = −r·Δ·(1+r)ⁿ；
+- 永久支出 +Δ：每期都加 Δ，累积效应 effect(n) = Δ·[(1+r)ⁿ − 1]——`permanentShock_effect`，逐期大于一次性冲击；
+- 方向性：r>0、Δ>0 时一次性支出/永久支出抬高缺口（`shock_effect_positive`、`permanentShock_effect_positive`），增税压低缺口（`taxShock_effect_negative`）。
+
+数值验证（Δ=2、r=5%、基线缺口 −0.5）：一次性支出使缺口 −0.425 → −0.44625（第 1、2 期），增税使 −0.625 → −0.65625，永久支出第 2 期相对基线 +0.205；`scripts/shock_scan.py` 用 Fraction 独立实现 10 期路径，与三条闭式解逐项一致。
 
 ### 17. 语义测试（非空转验证）
 
@@ -297,14 +308,13 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 **当前局限**
 
 - 无预期、不确定性与金融摩擦；
-- 无商业银行与内生货币（PC 只有政府债券）；
-- 无开放经济（经常账户、汇率）；
+- 银行、开放经济、信贷周期等为模块化扩展，尚未汇入单一一般均衡闭环；
 - 稳定性只针对债券缺口（货币存量由缺口累积，未单独列收敛定理）；
 - 退化参数（α1 = 1、λ ∈ {0,1}）未覆盖。
 
 **路线图**
 
-1. 冲击级数值测试（外生冲击下的路径与稳态偏离）；
+1. ✅ 冲击级数值测试（一次性支出、一次性增税、永久支出的脉冲响应；`scripts/shock_scan.py` 交叉验证）；
 2. 与 Econlib 等 Lean 经济学库的接口对接；
 3. 技术报告发布（arXiv）。
 
