@@ -227,4 +227,42 @@ def riskyBank : CreditState := { loans := 120, equity := 100 }
 example : leverage (bustStep (1 / 10) riskyBank) > leverage riskyBank := by
   apply bust_leverage_up <;> norm_num [riskyBank]
 
+/-! ## 多期信贷周期测试：阈值 thr = 11/10 -/
+
+lemma cyc1 :
+    creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 1
+      = boomStep (1 / 5) (1 / 20) creditS := by
+  simp only [creditPath]
+  rw [creditStep_boom (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS
+    (by norm_num [leverage, creditS])]
+
+lemma cyc2 :
+    creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 2
+      = bustStep (1 / 10) (boomStep (1 / 5) (1 / 20) creditS) := by
+  show creditStep (1 / 5) (1 / 20) (1 / 10) (11 / 10)
+      (creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 1)
+    = bustStep (1 / 10) (boomStep (1 / 5) (1 / 20) creditS)
+  rw [creditStep_bust (1 / 5) (1 / 20) (1 / 10) (11 / 10)
+    (creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 1) (by
+      rw [cyc1]
+      norm_num [leverage, boomStep, creditS])]
+  rw [cyc1]
+
+/-- 第一期繁荣：杠杆 8/7 ≈ 1.14，越过阈值 1.1。 -/
+example :
+    leverage (creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 1) = 8 / 7 := by
+  rw [cyc1]
+  norm_num [leverage, boomStep, creditS]
+
+/-- 第二期触发萧条：杠杆升至 36/31。 -/
+example :
+    leverage (creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 2) = 36 / 31 := by
+  rw [cyc2]
+  norm_num [leverage, bustStep, boomStep, creditS]
+
+/-- 阈值切换后的贷款规模：L₀=100 → 120（繁荣）→ 108（萧条）。 -/
+example : (creditPath (1 / 5) (1 / 20) (1 / 10) (11 / 10) creditS 2).loans = 108 := by
+  rw [cyc2]
+  norm_num [bustStep, boomStep, creditS]
+
 end Sfc
