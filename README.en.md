@@ -5,7 +5,7 @@
 > A Lean 4 formalization of stock-flow consistent (SFC) macroeconomic models.
 > If the books do not balance, it does not compile.
 
-[中文 README](README.md) · [Technical report (Chinese, with English abstract)](docs/technical-report.md) · [Gap analysis](docs/gap-analysis.md)
+[中文 README](README.md) · [Technical report (Chinese, with English abstract)](docs/technical-report.md) · [Paper draft](paper/main.md) · [Gap analysis](docs/gap-analysis.md)
 
 ## What this is
 
