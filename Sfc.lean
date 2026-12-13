@@ -11,8 +11,9 @@ import Sfc.Models.OPENBANK
 import Sfc.Models.CREDIT
 import Sfc.Models.RESERVE
 import Sfc.Models.FLOAT
+import Sfc.Models.MACRO
 import Sfc.Tests
 
-#check @Sfc.revalue_conserves_world
-#check @Sfc.home_rate_appreciates
-#check @Sfc.foreign_rate_depreciates
+#check @Sfc.macro_sectoral_balance
+#check @Sfc.macro_world_zero
+#check @Sfc.macroPath_balanced
