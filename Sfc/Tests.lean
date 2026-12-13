@@ -393,4 +393,42 @@ example : (macroBPath macroBP macroS 1).loans = 159 / 2 := by
   norm_num [macroBPath, macroBStep, macroBFlows, macroBSaving, macroBConsumption,
     macroBYD, macroBGovDeficit, macroBP, macroS]
 
+/-! ## 长路径测试：国债缺口动态 -/
+
+def macroBP2 : MacroBParams :=
+  { g := 18, t := 20, rB := 1 / 20, shareH := 1 / 2, ca := 0, retain := 0,
+    α1 := 1 / 2, α2 := 1 / 10 }
+
+/-- 稳态：Bh = 40，缺口为零。 -/
+def steadyS : MacroState :=
+  { deposits := 90, loans := 80, reserves := 10, billsH := 40, billsB := 0,
+    billsCB := 0, foreignAssets := 0, equity := 0, bankIdentity := by norm_num }
+
+example : macroBBillGap macroBP2 steadyS = 0 := by
+  norm_num [macroBBillGap, macroBP2, steadyS]
+
+/-- 缺口为零时，路径上始终为零（长路径验证）。 -/
+example : macroBBillGap macroBP2 (macroBPath macroBP2 steadyS 5) = 0 :=
+  macroB_gap_stays_zero macroBP2 steadyS
+    (by norm_num [macroBBillGap, macroBP2, steadyS]) 5
+
+/-- 非稳态：Bh = 30，缺口 −0.5；一期后缺口 −0.525。 -/
+def unstableS : MacroState :=
+  { deposits := 90, loans := 80, reserves := 10, billsH := 30, billsB := 0,
+    billsCB := 0, foreignAssets := 0, equity := 0, bankIdentity := by norm_num }
+
+example : macroBBillGap macroBP2 unstableS = -1 / 2 := by
+  norm_num [macroBBillGap, macroBP2, unstableS]
+
+example : macroBBillGap macroBP2 (macroBStep macroBP2 unstableS) = -21 / 40 := by
+  norm_num [macroBBillGap, macroBStep, macroBFlows, macroBGovDeficit, macroBP2, unstableS]
+
+example : macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) = -441 / 800 := by
+  norm_num [macroBPath, macroBStep, macroBFlows, macroBGovDeficit, macroBBillGap,
+    macroBP2, unstableS]
+
+/-- 稳态债务随利率下降（无除法形式）：2×5% < 2×10%（等价于 40 > 20）。 -/
+example : (20 - 18 : ℚ) * (1 / 20) < (20 - 18 : ℚ) * (1 / 10) := by
+  apply steady_bills_decrease_with_rate <;> norm_num
+
 end Sfc
