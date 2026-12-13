@@ -12,8 +12,12 @@ import Sfc.Models.CREDIT
 import Sfc.Models.RESERVE
 import Sfc.Models.FLOAT
 import Sfc.Models.MACRO
+import Sfc.Models.MACROB
+import Sfc.Models.EDGE
 import Sfc.Tests
 
-#check @Sfc.macro_sectoral_balance
-#check @Sfc.macro_world_zero
-#check @Sfc.macroPath_balanced
+#check @Sfc.macroB_consumption_consistent
+#check @Sfc.macroB_saving_identity
+#check @Sfc.macroBPath_sectoral
+#check @Sfc.alpha1_one_degeneracy
+#check @Sfc.capacity_of_rho_zero
