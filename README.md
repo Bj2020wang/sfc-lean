@@ -35,6 +35,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/MACRO.lean` | 六部门五工具集成模型：财政、信贷、对外资产一体化仿真 | `macro_sectoral_balance`、`macro_world_zero`、`macroPath_balanced` |
 | `Sfc/Models/MACROB.lean` | 行为层：消费函数 + 残差式企业借款 | `macroB_consumption_consistent`、`macroBPath_sectoral` |
 | `Sfc/Models/EDGE.lean` | 边界情形审计：λ、ρ、r、α1 取极端值 | `bills_const_of_lambda_zero`、`alpha1_one_degeneracy` |
+| `Sfc/Models/SENS.lean` | 参数敏感性：税率、支出、消费倾向的比较静态 | `steady_bills_up_with_tax`、`consumption_increases_with_mpc` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -230,6 +231,14 @@ CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
 
 数值测试：Bh=30（缺口 −0.5）→ −0.525 → −0.55125…，每期精确乘 1.05；Python 独立实现（`scripts/simulate_macrob.py`）跑 10 期，缺口序列与 Lean 闭式解逐项一致，银行恒等式每步成立。
 
+**参数扫描与敏感性（SENS）**：
+
+- 提高税率 ⇒ 可支撑的稳态债务上升（`steady_bills_up_with_tax`）；
+- 提高政府支出 ⇒ 稳态债务下降（`steady_bills_down_with_spending`）；
+- 边际消费倾向 α1 越大，消费越高（`consumption_increases_with_mpc`）。
+
+数值扫描（`scripts/sensitivity_scan.py`）：rB 从 2% → 5% → 8%，稳态债务 100 → 40 → 25，10 期缺口放大 1.22 → 1.63 → 2.16 倍；α1 从 0.4 → 0.5 → 0.6，消费 19.67 → 24.50 → 31.75——与 Lean 定理的单调性逐项一致。
+
 **边界审计（EDGE）**：
 
 - λ=0 / λ=1：对应资产存量冻结（`pc_bills_const_of_lambda_zero`、`pc_deposits_const_of_lambda_one`）；
@@ -287,10 +296,9 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 **路线图**
 
 1. 银行间市场与利率走廊：拆借利率、流动性冲击与最后贷款人；
-2. 参数扫描与敏感性分析：在集成模型上做政策情景比较；
-3. 冲击级数值测试（外生冲击下的路径与稳态偏离）；
-4. 与 Econlib 等 Lean 经济学库的接口对接；
-5. 技术报告发布（arXiv）。
+2. 冲击级数值测试（外生冲击下的路径与稳态偏离）；
+3. 与 Econlib 等 Lean 经济学库的接口对接；
+4. 技术报告发布（arXiv）。
 
 ## 七、参考
 
