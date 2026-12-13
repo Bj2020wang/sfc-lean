@@ -3,6 +3,8 @@
 > 用 Lean 4 把 SFC（Stock-Flow Consistent）宏观模型的**核算内核**写成机器可检查的定理：
 > 账不平，编译不过。
 
+技术报告（中文 v0.1）：[docs/technical-report.md](docs/technical-report.md)。
+
 ## 一、为什么做这件事
 
 SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每一笔交易必有对手方，每个部门的赤字必对应其净金融资产变动，存量与流量必须严格勾稽。但教科书写法和论文推导里，这些恒等式通常靠手工核对，模型规模一大就容易出现"账对不上但仿真掩盖"的问题。
@@ -334,7 +336,7 @@ Mathlib 以本地路径依赖（见 `lakefile.lean`）。缓存与工具链安�
 
 1. ✅ 冲击级数值测试（一次性支出、一次性增税、永久支出的脉冲响应；`scripts/shock_scan.py` 交叉验证）；
 2. ✅ Econlib 聚合/市场出清接口对接（第 18 节）；待上游升级到 Lean v4.37 后改为 Lake 依赖；
-3. 技术报告发布（arXiv）。
+3. 技术报告：中文 v0.1 已完成（`docs/technical-report.md`）；arXiv 英文版待办。
 
 ## 七、参考
 
