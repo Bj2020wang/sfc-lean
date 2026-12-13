@@ -9,6 +9,7 @@ import Sfc.Models.BANK
 import Sfc.Models.BANKPC
 import Sfc.Models.OPENBANK
 import Sfc.Models.CREDIT
+import Sfc.Models.RESERVE
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -285,5 +286,22 @@ example :
     leverage (boomStepBuffered (1 / 5) (1 / 5) (1 / 20) creditS)
       < leverage (boomStepBuffered (1 / 5) 0 (1 / 20) creditS) := by
   apply higher_buffer_lowers_leverage <;> norm_num [creditS]
+
+/-! ## 准备金约束测试：ρ=1/10，R=10，D=80 -/
+
+example : lendingCapacity (1 / 10) 10 80 = 20 := by
+  norm_num [lendingCapacity]
+
+/-- 放贷 15 在能力之内、放贷 25 超出能力。 -/
+example : (1 / 10 : ℚ) * (80 + 15) ≤ 10 := by norm_num
+example : ¬ ((1 / 10 : ℚ) * (80 + 25) ≤ 10) := by norm_num
+
+/-- 央行注入准备金 2：能力从 20 升到 40。 -/
+example : lendingCapacity (1 / 10) 12 80 = 40 := by
+  norm_num [lendingCapacity]
+
+/-- 提高准备金率（1/10 → 1/8）：能力从 20 降到 0。 -/
+example : lendingCapacity (1 / 8) 10 80 < lendingCapacity (1 / 10) 10 80 := by
+  norm_num [lendingCapacity]
 
 end Sfc
