@@ -16,6 +16,7 @@ import Sfc.Models.MACROB
 import Sfc.Models.EDGE
 import Sfc.Models.SENS
 import Sfc.Models.INTERBANK
+import Sfc.Bridge.Econlib
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -588,5 +589,37 @@ example :
         - macroBBillGap macroBP2 (macroBPath macroBP2 unstableS 2) := by
   rw [permanentShock_effect, shock_effect]
   norm_num [macroBP2]
+
+/-! ## Econlib 对接测试：资产负债表作为出清市场 -/
+
+/-- 两部门、两工具：部门 0 持有 [5, −2]，部门 1 持有 [−5, 2]。 -/
+def bridgeB : BSheet 2 2 where
+  val := ![![5, -2], ![-5, 2]]
+  balanced := by
+    intro i
+    fin_cases i <;> simp [Fin.sum_univ_two]
+
+/-- 工具 0 的正、负头寸。 -/
+example : (Bridge.assetPart (bridgeB.val 0 0) : ℚ) = 5 := by
+  simp [bridgeB, Bridge.assetPart]
+
+example : (Bridge.liabPart (bridgeB.val 1 0) : ℚ) = 5 := by
+  simp [bridgeB, Bridge.liabPart]
+
+/-- Econlib 的等权聚合：两部门统计量 (1, 3) 的平均为 2。 -/
+example : (Bridge.sectorAverage 2).aggregate
+    (fun s : Fin 2 => if s = 0 then (1 : ℝ) else 3) = 2 := by
+  rw [Bridge.sectorAverage_aggregate]
+  norm_num [Fin.sum_univ_two]
+
+/-- 工具 0 在 Econlib 意义下出清：正头寸聚合 = 负头寸聚合。 -/
+example : Econlib.Equilibrium.ClearsMarket (Bridge.sectorAverage 2)
+    (fun s => (Bridge.assetPart (bridgeB.val s 0) : ℝ))
+    (fun s => (Bridge.liabPart (bridgeB.val s 0) : ℝ)) :=
+  Bridge.bsheet_instrument_clears bridgeB 0
+
+/-- 封闭经济净值在 Econlib 聚合下为零。 -/
+example : (Bridge.sectorAverage 2).aggregate (fun s => (netWorth bridgeB s : ℝ)) = 0 :=
+  Bridge.sectorAverage_netWorth_zero bridgeB
 
 end Sfc
