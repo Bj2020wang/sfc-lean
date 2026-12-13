@@ -137,4 +137,59 @@ theorem creditPath_positive (γ m δ thr : ℚ) (s0 : CreditState)
         · nlinarith [hδ0, hδ1, ih.1]
         · simpa using hg
 
+/-! ## 政策干预：资本注入与逆周期资本缓冲 -/
+
+/-- 政府注资 Δ：贷款不变、权益增加。 -/
+def injectCapital (Δ : ℚ) (s : CreditState) : CreditState :=
+  { loans := s.loans, equity := s.equity + Δ }
+
+/-- 注资降低杠杆率。 -/
+theorem inject_lowers_leverage (Δ : ℚ) (s : CreditState)
+    (hL : 0 < s.loans) (he : 0 < s.equity) (hΔ : 0 < Δ) :
+    leverage (injectCapital Δ s) < leverage s := by
+  simp only [leverage, injectCapital]
+  field_simp
+  nlinarith [hL, he, hΔ]
+
+/-- 足够大的注资可以把杠杆压回任意目标 thr 之下（资本重组总是可行的）。 -/
+theorem inject_can_restore (s : CreditState) (thr : ℚ)
+    (hL : 0 < s.loans) (he : 0 < s.equity) (hthr : 0 < thr) :
+    ∃ Δ : ℚ, 0 < Δ ∧ leverage (injectCapital Δ s) ≤ thr := by
+  refine ⟨s.loans / thr, by positivity, ?_⟩
+  simp only [leverage, injectCapital]
+  have hpos : 0 < s.equity + s.loans / thr := by positivity
+  rw [div_le_iff₀ hpos]
+  have hsplit : thr * (s.equity + s.loans / thr) = thr * s.equity + s.loans := by
+    field_simp [hthr.ne']
+  rw [hsplit]
+  nlinarith [he, hthr]
+
+/-- 注资之后，若杠杆降到阈值以下，信贷将重启（回到繁荣分支）。 -/
+theorem rescue_restores_boom (γ m δ thr : ℚ) (s : CreditState)
+    (hL : 0 < s.loans) (he : 0 < s.equity) (hthr : 0 < thr) :
+    ∃ Δ : ℚ, 0 < Δ ∧
+      creditStep γ m δ thr (injectCapital Δ s)
+        = boomStep γ m (injectCapital Δ s) := by
+  obtain ⟨Δ, hΔ, hlev⟩ := inject_can_restore s thr hL he hthr
+  exact ⟨Δ, hΔ, creditStep_boom γ m δ thr _ hlev⟩
+
+/-- 逆周期资本缓冲 κ：繁荣期的放贷系数从 γ 降到 γ − κ。 -/
+def boomStepBuffered (γ κ m : ℚ) (s : CreditState) : CreditState :=
+  { loans := s.loans + (γ - κ) * s.equity
+    equity := s.equity + m * s.loans }
+
+/-- 缓冲不低于放贷系数时，信贷停止扩张。 -/
+theorem buffer_stops_lending (γ κ m : ℚ) (s : CreditState)
+    (h : κ ≥ γ) (he : 0 < s.equity) :
+    (boomStepBuffered γ κ m s).loans ≤ s.loans := by
+  simp only [boomStepBuffered]
+  nlinarith [h, he]
+
+/-- 缓冲越大，繁荣之后的杠杆越低。 -/
+theorem higher_buffer_lowers_leverage (γ κ κ' m : ℚ) (s : CreditState)
+    (hκ : κ' > κ) (he : 0 < s.equity) (hden : 0 < s.equity + m * s.loans) :
+    leverage (boomStepBuffered γ κ' m s) < leverage (boomStepBuffered γ κ m s) := by
+  simp only [leverage, boomStepBuffered]
+  exact div_lt_div_of_pos_right (by nlinarith [hκ, he]) hden
+
 end Sfc
