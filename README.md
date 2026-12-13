@@ -28,6 +28,7 @@ SFC 模型（Godley & Lavoie，2007/2012）的核心是**会计一致性**：每
 | `Sfc/Models/NFA.lean` | 净外国资产累积与两国镜像（汇率 e） | `nfaPath_mirror`、`exchange_adjusted_mirror` |
 | `Sfc/Models/BANK.lean` | 商业银行：五部门四工具存量结构、贷款创造存款、坏账核销 | `bank_world_balanced`、`lend_creates_deposits` |
 | `Sfc/Models/BANKPC.lean` | 银行与 PC 整合：部门平衡升级版、流量-存量一致性 | `sectoral_balance_with_banks`、`applyFlows_balanced` |
+| `Sfc/Models/OPENBANK.lean` | 银行 + 开放经济：对外资产、经常账户与三部门平衡 | `open_sectoral_balance`、`openApplyFlows_balanced` |
 | `Sfc/Tests.lean` | 语义测试：具体数值实例（编译期 `norm_num` 验证） | 见下 |
 
 ## 三、核心结果（附经济含义）
@@ -119,12 +120,26 @@ X + e·Y = 0  且  CA_h + e·CA_f = 0  ⇒  任意期 X + e·Y = 0
 
 存量层面：流量更新不破坏 L + B_b + R = D + E（`applyFlows_balanced`）。数值测试：借贷 10 + 赤字购债 5 + 留存利润 2 → 储蓄 15，恒等式成立。
 
-### 9. 政策冲击
+### 9. 银行 + 开放经济
+
+在 BANKPC 上加入对外资产（家庭 F_h、银行 F_b）。银行资产负债表扩展为 L + B_b + R + F_b = D + E；政府融资式不变。推出完整的三部门平衡：
+
+```
+CA = ΔF_h + ΔF_b = 私人净贷出 + 政府净贷出
+私人净贷出 = 家庭储蓄 − 企业借款 + 银行留存利润
+政府净贷出 = −赤字
+```
+
+等价地：**家庭储蓄 = 企业借款 + 赤字 + 对外资产增加 − 银行留存利润**。
+
+存量层面，流量更新保持银行资产负债表平衡；经常账户顺差（外汇资产积累）作为典型流量已验证。数值测试：存款 8、家庭国债 2、贷款 3、准备金 1、对外资产 5、权益 1、赤字 3 → 储蓄 10、CA 5，恒等式成立。
+
+### 10. 政策冲击
 
 - SIM：一次性 G 增加 Δ，当期产出乘数为 1，偏离 `(1−α1−α2)Δ` 按 α1ⁿ 衰减；
 - PC：一次性 G 增加 Δ，储蓄增加 Δ，H、B 分别增加 `(1−λ)Δ`、`λΔ`，产出乘数 `1/(1−α1)`（消费同步响应，乘数更大）。
 
-### 10. 语义测试（非空转验证）
+### 11. 语义测试（非空转验证）
 
 `Sfc/Tests.lean` 用具体数值把定理跑一遍，例如：
 
