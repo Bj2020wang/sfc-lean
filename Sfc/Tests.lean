@@ -8,6 +8,7 @@ import Sfc.Models.NFA
 import Sfc.Models.BANK
 import Sfc.Models.BANKPC
 import Sfc.Models.OPENBANK
+import Sfc.Models.CREDIT
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -198,5 +199,32 @@ def openBankState : OpenBankingState :=
 
 example : (openApplyFlows openBankState (fxPurchaseFlows 5)).foreignAssets = 25 := by
   norm_num [openApplyFlows, fxPurchaseFlows, openBankState]
+
+/-! ## 信贷周期测试：L=E=100，γ=1/5，m=1/20，δ=1/10 -/
+
+def creditS : CreditState := { loans := 100, equity := 100 }
+
+example : leverage (boomStep (1 / 5) (1 / 20) creditS) = 8 / 7 := by
+  norm_num [leverage, boomStep, creditS]
+
+example :
+    leverage (bustStep (1 / 10) (boomStep (1 / 5) (1 / 20) creditS)) = 36 / 31 := by
+  norm_num [leverage, bustStep, boomStep, creditS]
+
+/-- 一轮繁荣—萧条之后，杠杆率上升——周期本身会放大杠杆。 -/
+example :
+    leverage (bustStep (1 / 10) (boomStep (1 / 5) (1 / 20) creditS))
+      > leverage creditS := by
+  norm_num [leverage, bustStep, boomStep, creditS]
+
+def safeBank : CreditState := { loans := 80, equity := 100 }
+
+example : leverage (bustStep (1 / 10) safeBank) < leverage safeBank := by
+  apply bust_leverage_down <;> norm_num [safeBank]
+
+def riskyBank : CreditState := { loans := 120, equity := 100 }
+
+example : leverage (bustStep (1 / 10) riskyBank) > leverage riskyBank := by
+  apply bust_leverage_up <;> norm_num [riskyBank]
 
 end Sfc
