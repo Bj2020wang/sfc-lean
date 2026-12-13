@@ -10,6 +10,7 @@ import Sfc.Models.BANKPC
 import Sfc.Models.OPENBANK
 import Sfc.Models.CREDIT
 import Sfc.Models.RESERVE
+import Sfc.Models.FLOAT
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -303,5 +304,27 @@ example : lendingCapacity (1 / 10) 12 80 = 40 := by
 /-- 提高准备金率（1/10 → 1/8）：能力从 20 降到 0。 -/
 example : lendingCapacity (1 / 8) 10 80 < lendingCapacity (1 / 10) 10 80 := by
   norm_num [lendingCapacity]
+
+/-! ## 浮动汇率测试：e' = 7.2，i_h = 0.05，i_f = 0.02 -/
+
+/-- UIP 当前汇率 = 7.2 × 1.02 / 1.05 = 1224/175 ≈ 6.994。 -/
+example : uipRate (1 / 20) (1 / 50) (36 / 5) = 1224 / 175 := by
+  norm_num [uipRate]
+
+/-- 本国利率升到 0.06 → 本币升值（汇率下降）。 -/
+example : uipRate (3 / 50) (1 / 50) (36 / 5) < uipRate (1 / 20) (1 / 50) (36 / 5) := by
+  apply home_rate_appreciates <;> norm_num
+
+/-- 外国利率升到 0.03 → 本币贬值（汇率上升）。 -/
+example : uipRate (1 / 20) (3 / 100) (36 / 5) > uipRate (1 / 20) (1 / 50) (36 / 5) := by
+  apply foreign_rate_depreciates <;> norm_num
+
+/-- 出清汇率：X = −20、Y = 4 → e* = 5，且世界净头寸为零。 -/
+example : clearingRate (-20) 4 = 5 := by
+  norm_num [clearingRate]
+
+example : (-20 : ℚ) + clearingRate (-20) 4 * 4 = 0 := by
+  rw [clearingRate_world]
+  norm_num
 
 end Sfc
