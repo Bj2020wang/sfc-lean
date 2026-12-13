@@ -5,6 +5,7 @@ import Sfc.Models.Shock
 import Sfc.Models.Rule
 import Sfc.Models.OPEN
 import Sfc.Models.NFA
+import Sfc.Models.BANK
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -110,5 +111,26 @@ example :
 
 example : ((5 : ℚ) - 3) + 2 * (-((5 : ℚ) - 3) / 2) = 0 :=
   exchange_adjusted_mirror (2 : ℚ) 5 3 (by norm_num)
+
+/-! ## 银行部门测试：D=100, L=80, R=10, b_h=5, b_b=10, b_cb=5 -/
+
+example : netWorth (bankBSheet 100 80 10 5 10 5) 2 = 0 := by
+  rw [bank_netWorth]
+  norm_num
+
+def bankB : BankBalance :=
+  { loans := 80
+    reserves := 10
+    deposits := 100
+    equity := -10
+    balanced := by norm_num }
+
+example : (lend 5 bankB).deposits = 105 := by
+  rw [lend_creates_deposits]
+  norm_num [bankB]
+
+example : (writeOff 5 bankB).equity = -15 := by
+  simp [writeOff, bankB]
+  norm_num
 
 end Sfc
