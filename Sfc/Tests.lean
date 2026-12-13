@@ -7,6 +7,7 @@ import Sfc.Models.OPEN
 import Sfc.Models.NFA
 import Sfc.Models.BANK
 import Sfc.Models.BANKPC
+import Sfc.Models.OPENBANK
 
 /-!
 # 语义测试：用具体数值检验定理不是空转
@@ -165,5 +166,37 @@ example : (applyFlows bankPCState (lendFlows 5)).deposits = 105 := by
 
 example : (applyFlows bankPCState (lendFlows 5)).loans = 85 := by
   norm_num [applyFlows, lendFlows, bankPCState]
+
+/-! ## 银行 + 开放经济测试：存款 8、家庭国债 2、贷款 3、准备金 1、对外资产 5、权益 1、赤字 3 -/
+
+def openBankFlows : OpenBankingFlows :=
+  { dDeposits := 8
+    dBillsH := 2
+    dLoans := 3
+    dBillsB := 0
+    dReserves := 1
+    dForeignH := 0
+    dForeignB := 5
+    dEquity := 1
+    deficit := 3
+    bank_flow := by norm_num
+    gov_flow := by norm_num }
+
+example : openHouseholdSaving openBankFlows = 10 := by
+  norm_num [openHouseholdSaving, openBankFlows]
+
+example : nfaChange openBankFlows = 5 := by
+  norm_num [nfaChange, openBankFlows]
+
+example : privateNetLending openBankFlows + govNetLending openBankFlows = 5 := by
+  rw [← open_sectoral_balance]
+  norm_num [nfaChange, openBankFlows]
+
+def openBankState : OpenBankingState :=
+  { loans := 80, billsB := 10, reserves := 10, foreignAssets := 20,
+    deposits := 120, equity := 0, identity := by norm_num }
+
+example : (openApplyFlows openBankState (fxPurchaseFlows 5)).foreignAssets = 25 := by
+  norm_num [openApplyFlows, fxPurchaseFlows, openBankState]
 
 end Sfc
